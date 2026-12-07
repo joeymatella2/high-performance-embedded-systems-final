@@ -31,6 +31,7 @@ Options parse_options(int argc, char** argv, bool benchmark)
         if (i + 1 >= argc) throw std::invalid_argument("missing value for " + key);
         const std::string value = argv[++i];
         if (key == "--input") options.input = value;
+        else if (key == "--version") options.version = value;
         else if (key == "--iterations") options.iterations = positive(value);
         else if (key == "--threads") options.threads = positive(value);
         else if (key == "--width") options.width = positive(value);

@@ -6,6 +6,7 @@
 // includes everything so both numbers can be reported.
 
 #include "image_processing.h"
+#include "versions.h"
 
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
@@ -16,13 +17,11 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
-#include <thread>
-#include <vector>
 
 namespace {
 struct VideoOptions {
     std::string input = "../video/bbb_sunflower_2160p_60fps_normal.mp4";
-    std::string version = "optimized";
+    std::string version = "lab7";
     int threads = 4;
     int width = 3840;
     int height = 2160;
@@ -53,10 +52,6 @@ VideoOptions parse(int argc, char** argv) {
         else if (key == "--max-frames") options.max_frames = to_int(key, value, 0);
         else throw std::invalid_argument("unknown option: " + key);
     }
-    if (options.version != "optimized" && options.version != "original")
-        throw std::invalid_argument("--version must be optimized or original");
-    if (options.version == "original" && options.threads != 1)
-        throw std::invalid_argument("--version original requires --threads 1");
     return options;
 }
 } // namespace
@@ -65,6 +60,7 @@ int main(int argc, char** argv)
 {
     try {
         const VideoOptions options = parse(argc, argv);
+        auto processor = make_processor(options.version, options.threads);
         cv::setNumThreads(1);  // Keep OpenCV's own resize single-threaded.
 
         cv::VideoCapture video(options.input);
@@ -75,8 +71,6 @@ int main(int argc, char** argv)
         cv::Mat input(options.height, options.width, CV_8UC3);
         cv::Mat gray(options.height, options.width, CV_8UC1);
         cv::Mat output(options.height - 2, options.width - 2, CV_8UC1);
-        std::vector<std::thread> workers;
-        workers.reserve(options.threads);
 
         const char* window = "Sobel";
         if (options.display) {
@@ -95,10 +89,7 @@ int main(int argc, char** argv)
             cv::resize(frame, input, cv::Size(options.width, options.height));
 
             const auto start = Clock::now();
-            if (options.version == "original")
-                process_original(input, gray, output);
-            else
-                process_optimized(input, gray, output, options.threads, workers);
+            processor->process(input, gray, output);
             const auto stop = Clock::now();
             processing_ms += std::chrono::duration<double, std::milli>(stop - start).count();
             ++frames;
@@ -117,9 +108,8 @@ int main(int argc, char** argv)
 
         const double per_frame = processing_ms / frames;
         std::cout << std::fixed << std::setprecision(3)
-                  << "configuration=" << options.version;
-        if (options.version == "optimized") std::cout << '-' << options.threads << 'T';
-        std::cout << '\n'
+                  << "configuration=" << configuration_name(options.version, options.threads) << '\n'
+                  << "version=" << options.version << '\n'
                   << "threads=" << options.threads << '\n'
                   << "input=" << options.input << '\n'
                   << "width=" << options.width << '\n'

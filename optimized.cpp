@@ -20,6 +20,9 @@ struct Barrier {
     }
 };
 
+} // namespace
+
+// Row kernels shared by every version built on the Lab 7 two-pass design.
 void gray_rows(const cv::Mat& input, cv::Mat& gray, int first, int last) {
     for (int y = first; y < last; ++y) {
         const unsigned char* src = input.ptr<unsigned char>(y);
@@ -50,7 +53,6 @@ void sobel_rows(const cv::Mat& gray, cv::Mat& output, int first, int last) {
         }
     }
 }
-} // namespace
 
 // Adapted from Lab 6: same pointer-based two-stage kernel for every thread count.
 // The caller reuses the image buffers and reserved worker vector across iterations.

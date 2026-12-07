@@ -46,7 +46,7 @@ if ! awk -v current="$baseline" 'BEGIN { exit !(current < 80) }'; then
 fi
 
 measure_block() {
-    local name=$1 executable=$2 threads=$3
+    local name=$1 version=$2 threads=$3
     local pre_temp pre_status pre_hex post_temp post_status post_hex
     while :; do
         pre_temp=$(vcgencmd measure_temp | sed -E 's/.*=([0-9.]+).*/\1/')
@@ -64,14 +64,14 @@ measure_block() {
         echo "Current power/thermal warning before $name; stop and correct it." >&2
         exit 1
     fi
-    "$executable" --input "$input" --threads "$threads" --iterations "$iterations" >"results/${name}_warmup.txt" 2>&1
-    local args=(--input "$input" --threads "$threads" --iterations "$iterations")
-    perf stat -r 5 -e cycles:u,instructions:u -- "$executable" "${args[@]}" >"results/${name}_cycles_instructions.txt" 2>&1
-    if [[ "$name" == original || "$name" == optimized_1t ]]; then
-        perf stat -r 5 -e cache-references:u,cache-misses:u -- "$executable" "${args[@]}" >"results/${name}_cache.txt" 2>&1
+    local args=(--version "$version" --input "$input" --threads "$threads" --iterations "$iterations")
+    ./sobel_benchmark "${args[@]}" >"results/${name}_warmup.txt" 2>&1
+    perf stat -r 5 -e cycles:u,instructions:u -- ./sobel_benchmark "${args[@]}" >"results/${name}_cycles_instructions.txt" 2>&1
+    if [[ "$name" == original || "$name" == *_1t ]]; then
+        perf stat -r 5 -e cache-references:u,cache-misses:u -- ./sobel_benchmark "${args[@]}" >"results/${name}_cache.txt" 2>&1
     fi
     if [[ "$name" != original ]]; then
-        perf stat -r 5 -e task-clock,context-switches,cpu-migrations,page-faults -- "$executable" "${args[@]}" >"results/${name}_os_activity.txt" 2>&1
+        perf stat -r 5 -e task-clock,context-switches,cpu-migrations,page-faults -- ./sobel_benchmark "${args[@]}" >"results/${name}_os_activity.txt" 2>&1
     fi
     post_temp=$(vcgencmd measure_temp | sed -E 's/.*=([0-9.]+).*/\1/')
     post_status=$(vcgencmd get_throttled)
@@ -86,9 +86,14 @@ measure_block() {
     fi
 }
 
-measure_block original ./sobel_original 1
-measure_block optimized_1t ./sobel_optimized 1
-measure_block optimized_2t ./sobel_optimized 2
-measure_block optimized_4t ./sobel_optimized 4
-measure_block optimized_8t ./sobel_optimized 8
+# Arguments: result-file prefix, --version, --threads.
+measure_block original original 1
+measure_block lab7_1t lab7 1
+measure_block lab7_2t lab7 2
+measure_block lab7_4t lab7 4
+measure_block lab7_8t lab7 8
+measure_block persistent_1t persistent 1
+measure_block persistent_2t persistent 2
+measure_block persistent_4t persistent 4
+measure_block persistent_8t persistent 8
 echo "Collection complete. Inspect event support, counter active time, and variation in every perf file."

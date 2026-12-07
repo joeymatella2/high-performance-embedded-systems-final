@@ -2,49 +2,99 @@
 
 Luke Corson, Joseph Matella
 
-## Starting point
+## Versions
 
-This repository starts from the Lab 7 code (copied unchanged from `lab7/`):
+Every implementation is selected with `--version` in all three programs.
+
+| Version | Description | Threads |
+|---|---|---|
+| `original` | Scalar Lab 2 reference built at `-O0`; defines the expected output | 1 only |
+| `lab7` | Lab 6/7 two-pass kernel (`-O3 -ftree-vectorize`); creates and joins threads every frame, barrier between grayscale and Sobel | any |
+| `persistent` | Change 1: same kernels, bands, and barrier as `lab7`, but the worker threads are created once and reused for every frame | any |
+
+Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
+`perf` time; 37.12 ms/frame loop-only (`processing_ms_per_frame`).
+
+## Files
 
 | File | Role |
 |---|---|
-| `reference.cpp` | Scalar Lab 2 reference (`-O0`), defines the expected output |
-| `optimized.cpp` | Lab 6/7 two-stage kernel; creates and joins threads every frame (`-O3 -ftree-vectorize`) |
-| `benchmark.cpp` | Benchmark mode: load once, repeat processing, print config, checksum, timing |
-| `validate.cpp` | Pixel-by-pixel comparison of the optimized version (1/2/4/8 threads) against the reference |
-| `common.cpp` | Buffer checks and output checksum |
+| `versions.h`, `versions.cpp` | `Processor` interface, version list, `make_processor()` |
+| `reference.cpp` | `original` kernel (built `-O0`) |
+| `optimized.cpp` | `lab7` version and the shared `gray_rows` / `sobel_rows` kernels |
+| `persistent.cpp` | `persistent` version: thread pool and reusable barrier |
+| `benchmark.cpp` | `sobel_benchmark`: benchmark mode |
+| `validate.cpp` | `validate`: correctness tests |
+| `video.cpp` | `sobel_video`: normal mode, plays the video |
+| `common.cpp` | Buffer checks and the required 64-bit FNV-1a checksum |
 | `input.cpp`, `input.h` | Command-line options and frame loading/resizing |
 | `collect.sh` | Pi-only `perf stat` + thermal collection script |
 | `inputs/frame2000.png` | Representative 3840x2160 test frame (see `inputs/README.md`) |
 
-Lab 7 baseline: 49.14 ms/frame (20.35 FPS) with 4 threads on the 4K frame.
-
-## Build and run
+## Build
 
 Requires `g++` and OpenCV 4 development files (`pkg-config opencv4`).
 
 ```bash
 make all
-./validate --input inputs/frame2000.png
-./sobel_original  --input inputs/frame2000.png --threads 1 --iterations 20
-./sobel_optimized --input inputs/frame2000.png --threads 4 --iterations 100
 ```
 
-## Watch the video (normal mode)
-
-`sobel_video` decodes every frame of the Big Buck Bunny video with OpenCV,
-resizes it to 3840x2160, runs grayscale + Sobel, and shows the output in a
-window. Press any key in the window to stop early.
+## Correctness tests
 
 ```bash
-./sobel_video --threads 4
-./sobel_video --version original --threads 1
-./sobel_video --threads 4 --no-display
+./validate --input inputs/frame2000.png
+```
+
+Compares every version at 1, 2, 3, 4, and 8 threads against `original` on:
+
+- `frame`: the ordinary input at 3840x2160;
+- `small`: the frame shrunk to 3x3, 4x5, 17x9, 33x37, 64x36, and 127x11
+  (one output pixel, heights that split unevenly between threads, more threads
+  than rows, widths that are not multiples of 16);
+- `noise`: seeded random pixels at 17x9, 61x23, and 640x360;
+- `checker`: a 19x13 one-pixel checkerboard that saturates the magnitude.
+
+A configuration passes only if its FNV-1a checksum matches the reference and
+no pixel differs. On a mismatch it prints the maximum pixel difference, the
+number of differing pixels, and the bounding box of the differences. The
+program exits with status 2 if anything fails.
+
+## Benchmark mode
+
+```bash
+./sobel_benchmark --version original --threads 1 --iterations 5 --input inputs/frame2000.png
+./sobel_benchmark --version lab7     --threads 4 --iterations 100 --input inputs/frame2000.png
+```
+
+The frame is loaded and resized before timing; the loop only runs grayscale
+and Sobel. After the loop it prints the configuration, version, threads,
+iterations, checksum, `processing_ms`, and `processing_ms_per_frame`.
+Pick an iteration count that makes every compared run last at least two
+seconds. Other options: `--width`, `--height`, `--frame N` (video input).
+
+## Normal mode: watch the video
+
+`sobel_video` decodes every frame of the Big Buck Bunny video, resizes it to
+3840x2160, runs grayscale + Sobel, and shows the output in a window. Press any
+key in the window to stop early.
+
+```bash
+./sobel_video --version lab7 --threads 4
+./sobel_video --version lab7 --threads 4 --no-display
 ```
 
 Options: `--input PATH` (default `../video/bbb_sunflower_2160p_60fps_normal.mp4`),
-`--version optimized|original`, `--threads N` (default 4), `--max-frames N`
-(default 0 = whole video), `--width`/`--height`, `--no-display`.
+`--version`, `--threads N` (default 4), `--max-frames N` (default 0 = whole
+video), `--width`/`--height`, `--no-display`. It prints `processing_fps`
+(grayscale + Sobel only) and `end_to_end_fps` (including decoding, resizing,
+and display).
 
-It prints `processing_fps` (grayscale + Sobel time only) and `end_to_end_fps`
-(including decoding, resizing, and display) for the frames it processed.
+## Collecting perf data on the Pi
+
+```bash
+./collect.sh inputs/frame2000.png ITERATIONS
+```
+
+Runs validation, then a warm-up and `perf stat -r 5` counter sets for each
+configuration listed at the bottom of the script, with thermal checks.
+Results go to `results/`.

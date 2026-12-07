@@ -5,6 +5,7 @@
 
 struct Options {
     std::string input;
+    std::string version = "lab7";
     int iterations = 0;
     int threads = 1;
     int width = 3840;

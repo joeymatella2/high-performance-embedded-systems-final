@@ -1,5 +1,4 @@
 *.o
-sobel_original
-sobel_optimized
+sobel_benchmark
 validate
 sobel_video
