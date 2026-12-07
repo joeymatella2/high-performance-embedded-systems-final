@@ -1,0 +1,5 @@
+*.o
+sobel_original
+sobel_optimized
+validate
+sobel_video
