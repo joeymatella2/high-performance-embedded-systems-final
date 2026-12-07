@@ -30,6 +30,7 @@ int main(int argc, char** argv)
         std::cout << "configuration=" << configuration_name(options.version, options.threads) << '\n'
                   << "version=" << options.version << '\n'
                   << "threads=" << options.threads << '\n'
+                  << "neon_compiled=" << (neon_compiled() ? "yes" : "no") << '\n'
                   << "iterations=" << options.iterations << '\n'
                   << "input=" << options.input << '\n'
                   << "input_kind=" << (options.input_is_video ? "video" : "image") << '\n'

@@ -28,6 +28,7 @@ std::unique_ptr<Processor> make_processor(const std::string& version, int thread
 
 // Factories for versions defined in their own source files.
 std::unique_ptr<Processor> make_persistent_processor(int threads);  // persistent.cpp
+std::unique_ptr<Processor> make_neon_processor(int threads);        // persistent.cpp + neon.cpp
 
 // "original" or e.g. "lab7-4T", used in printed output.
 std::string configuration_name(const std::string& version, int threads);

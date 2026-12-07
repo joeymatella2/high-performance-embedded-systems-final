@@ -1,0 +1,71 @@
+configuration=persistent-8T
+version=persistent
+threads=8
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=7417.690
+processing_ms_per_frame=37.088
+configuration=persistent-8T
+version=persistent
+threads=8
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=7424.196
+processing_ms_per_frame=37.121
+configuration=persistent-8T
+version=persistent
+threads=8
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=7318.552
+processing_ms_per_frame=36.593
+configuration=persistent-8T
+version=persistent
+threads=8
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=7401.711
+processing_ms_per_frame=37.009
+configuration=persistent-8T
+version=persistent
+threads=8
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=7352.814
+processing_ms_per_frame=36.764
+
+ Performance counter stats for './sobel_benchmark --version persistent --threads 8 --width 3840 --height 2160 --iterations 200 --input inputs/frame2000.png' (5 runs):
+
+    29,374,788,293      task-clock:u                     #    3.408 CPUs utilized               ( +-  0.02% )
+    43,308,312,022      cycles:u                         #    1.474 GHz                         ( +-  0.02% )
+    75,221,065,106      instructions:u                   #    1.74  insn per cycle              ( +-  0.00% )
+    28,253,378,939      cache-references:u               #  961.824 M/sec                       ( +-  0.00% )
+        63,407,156      cache-misses:u                   #    0.22% of all cache refs           ( +-  0.40% )
+
+            8.6183 +- 0.0216 seconds time elapsed  ( +-  0.25% )
+

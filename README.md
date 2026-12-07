@@ -11,6 +11,7 @@ Every implementation is selected with `--version` in all three programs.
 | `original` | Scalar Lab 2 reference built at `-O0`; defines the expected output | 1 only |
 | `lab7` | Lab 6/7 two-pass kernel (`-O3 -ftree-vectorize`); creates and joins threads every frame, barrier between grayscale and Sobel | any |
 | `persistent` | Change 1: same kernels, bands, and barrier as `lab7`, but the worker threads are created once and reused for every frame | any |
+| `neon` | Change 2: `persistent` thread pool running hand-written NEON kernels (16 pixels per instruction group). Falls back to scalar code on non-ARM builds; `sobel_benchmark` prints `neon_compiled=yes/no` | any |
 
 Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
 `perf` time; 37.12 ms/frame loop-only (`processing_ms_per_frame`).
@@ -22,7 +23,9 @@ Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
 | `versions.h`, `versions.cpp` | `Processor` interface, version list, `make_processor()` |
 | `reference.cpp` | `original` kernel (built `-O0`) |
 | `optimized.cpp` | `lab7` version and the shared `gray_rows` / `sobel_rows` kernels |
-| `persistent.cpp` | `persistent` version: thread pool and reusable barrier |
+| `persistent.cpp` | Thread pool and reusable barrier used by `persistent` and `neon` |
+| `neon.cpp` | NEON row kernels `gray_row_neon` / `sobel_row_neon` and band wrappers |
+| `compare.sh`, `summarize.py` | Pi comparison runs (5 perf-stat runs per configuration) and their summary table |
 | `benchmark.cpp` | `sobel_benchmark`: benchmark mode |
 | `validate.cpp` | `validate`: correctness tests |
 | `video.cpp` | `sobel_video`: normal mode, plays the video |

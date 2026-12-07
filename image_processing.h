@@ -17,6 +17,14 @@ void process_optimized(const cv::Mat& input, cv::Mat& gray, cv::Mat& output,
 void gray_rows(const cv::Mat& input, cv::Mat& gray, int first, int last);
 void sobel_rows(const cv::Mat& gray, cv::Mat& output, int first, int last);
 
+// NEON kernels (neon.cpp); identical output, scalar fallback without NEON.
+bool neon_compiled();
+void gray_row_neon(const std::uint8_t* src, std::uint8_t* dst, int cols);
+void sobel_row_neon(const std::uint8_t* top, const std::uint8_t* mid,
+                    const std::uint8_t* bot, std::uint8_t* dst, int cols);
+void gray_rows_neon(const cv::Mat& input, cv::Mat& gray, int first, int last);
+void sobel_rows_neon(const cv::Mat& gray, cv::Mat& output, int first, int last);
+
 void check_buffers(const cv::Mat& input, const cv::Mat& gray,
                    const cv::Mat& output);
 std::uint64_t checksum(const cv::Mat& image);

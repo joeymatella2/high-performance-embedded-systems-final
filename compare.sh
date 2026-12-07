@@ -39,7 +39,10 @@ temp() { vcgencmd measure_temp | sed -E 's/.*=([0-9.]+).*/\1/'; }
     echo "kernel=$(uname -r) $(uname -m)"
     echo "compiler=$(g++ --version | head -1)"
     echo "opencv=$(pkg-config --modversion opencv4)"
-    echo "git_commit=$(git rev-parse --short HEAD) uncommitted_files=$(git status --porcelain | wc -l)"
+    echo "git_commit=$(git rev-parse --short HEAD 2>/dev/null || echo none) uncommitted_files=$(git status --porcelain 2>/dev/null | wc -l)"
+    # Hash of the measured source, so a run from an uncommitted tree can be
+    # matched to the commit that later contains the same files.
+    echo "source_sha256=$(cat Makefile ./*.h ./*.cpp | sha256sum | cut -c1-16)"
     echo "perf_event_paranoid=$(cat /proc/sys/kernel/perf_event_paranoid)"
     echo "governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
     echo "input=$input width=$width height=$height iterations=$iterations"

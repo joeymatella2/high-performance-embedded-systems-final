@@ -1,4 +1,6 @@
 // Architectural change 1: persistent worker threads.
+// The same thread pool also runs the NEON kernels ("neon" version), so that
+// persistent vs neon changes only the kernels, not the threading.
 //
 // Lab 7 creates and joins thread_count threads on every frame. This version
 // creates them once, in the constructor, and reuses them for every frame.
@@ -50,9 +52,13 @@ private:
     std::uint64_t generation_ = 0;
 };
 
+// A band kernel processes rows [first, last) of one stage.
+using BandKernel = void (*)(const cv::Mat& source, cv::Mat& destination, int first, int last);
+
 class PersistentProcessor : public Processor {
 public:
-    explicit PersistentProcessor(int threads) : threads_(threads), barrier_(threads) {
+    PersistentProcessor(int threads, BandKernel gray_kernel, BandKernel sobel_kernel)
+        : threads_(threads), gray_kernel_(gray_kernel), sobel_kernel_(sobel_kernel), barrier_(threads) {
         workers_.reserve(threads);
         try {
             for (int i = 0; i < threads; ++i)
@@ -104,9 +110,9 @@ private:
             const int rows = input->rows;
             const int first = static_cast<int>(1LL * index * rows / threads_);
             const int last = static_cast<int>(1LL * (index + 1) * rows / threads_);
-            gray_rows(*input, *gray, first, last);
+            gray_kernel_(*input, *gray, first, last);
             barrier_.wait();
-            sobel_rows(*gray, *output, first, last);
+            sobel_kernel_(*gray, *output, first, last);
 
             {
                 std::lock_guard<std::mutex> lock(mutex_);
@@ -126,6 +132,8 @@ private:
     }
 
     const int threads_;
+    const BandKernel gray_kernel_;
+    const BandKernel sobel_kernel_;
     std::vector<std::thread> workers_;
     ReusableBarrier barrier_;
 
@@ -144,5 +152,10 @@ private:
 
 std::unique_ptr<Processor> make_persistent_processor(int threads)
 {
-    return std::make_unique<PersistentProcessor>(threads);
+    return std::make_unique<PersistentProcessor>(threads, gray_rows, sobel_rows);
+}
+
+std::unique_ptr<Processor> make_neon_processor(int threads)
+{
+    return std::make_unique<PersistentProcessor>(threads, gray_rows_neon, sobel_rows_neon);
 }

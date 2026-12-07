@@ -1,0 +1,71 @@
+configuration=neon-4T
+version=neon
+threads=4
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2587.928
+processing_ms_per_frame=12.940
+configuration=neon-4T
+version=neon
+threads=4
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2608.503
+processing_ms_per_frame=13.043
+configuration=neon-4T
+version=neon
+threads=4
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2606.570
+processing_ms_per_frame=13.033
+configuration=neon-4T
+version=neon
+threads=4
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2620.651
+processing_ms_per_frame=13.103
+configuration=neon-4T
+version=neon
+threads=4
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2611.102
+processing_ms_per_frame=13.056
+
+ Performance counter stats for './sobel_benchmark --version neon --threads 4 --width 3840 --height 2160 --iterations 200 --input inputs/frame2000.png' (5 runs):
+
+    11,246,701,442      task-clock:u                     #    2.929 CPUs utilized               ( +-  0.48% )
+    16,393,969,212      cycles:u                         #    1.458 GHz                         ( +-  0.50% )
+     7,799,794,747      instructions:u                   #    0.48  insn per cycle              ( +-  0.00% )
+     2,094,915,102      cache-references:u               #  186.269 M/sec                       ( +-  0.00% )
+        65,891,777      cache-misses:u                   #    3.15% of all cache refs           ( +-  0.31% )
+
+           3.84013 +- 0.00585 seconds time elapsed  ( +-  0.15% )
+

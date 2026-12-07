@@ -1,0 +1,10 @@
+Idling 60 s for a temperature baseline...
+done persistent_1t (55.5 C)
+done neon_1t (55.5 C)
+done persistent_2t (62.3 C)
+done neon_2t (57.9 C)
+done persistent_4t (68.1 C)
+done neon_4t (60.8 C)
+done persistent_8t (67.6 C)
+done neon_8t (60.8 C)
+Complete: /home/admin/projects/pi_results/neon_4k
