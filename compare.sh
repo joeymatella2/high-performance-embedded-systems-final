@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Compare versions on the Raspberry Pi.
+#
+# Usage: ./compare.sh OUTDIR WIDTH HEIGHT ITERATIONS "VERSIONS" "THREADS"
+# Example: ./compare.sh results/persistent_4k 3840 2160 100 "lab7 persistent" "1 2 4 8"
+#
+# For each thread count, for each version (interleaved, so slow drift affects
+# both versions alike):
+#   1. wait until the CPU is within 5 C of the idle baseline and below 80 C;
+#   2. one untimed warm-up run;
+#   3. perf stat -r 5 around sobel_benchmark (five measured runs).
+# Each <version>_<N>t_perf.txt file holds the five runs' benchmark output
+# (loop-only processing_ms_per_frame and checksum) followed by perf's averaged
+# process-wide counters. Summarize with: python3 summarize.py OUTDIR
+set -euo pipefail
+
+if [[ $# -ne 6 ]]; then
+    echo "Usage: $0 OUTDIR WIDTH HEIGHT ITERATIONS \"VERSIONS\" \"THREADS\"" >&2
+    exit 1
+fi
+out=$1 width=$2 height=$3 iterations=$4
+read -ra versions <<<"$5"
+read -ra threads <<<"$6"
+input=inputs/frame2000.png
+
+if [[ ! -r /proc/device-tree/model ]] || ! grep -q 'Raspberry Pi' /proc/device-tree/model; then
+    echo "Run this on the Raspberry Pi." >&2
+    exit 1
+fi
+for tool in perf vcgencmd; do command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }; done
+if [[ -e "$out" ]]; then echo "$out already exists; choose a new directory." >&2; exit 1; fi
+mkdir -p "$out"
+
+temp() { vcgencmd measure_temp | sed -E 's/.*=([0-9.]+).*/\1/'; }
+
+{
+    echo "date=$(date -Is)"
+    echo "model=$(tr -d '\0' </proc/device-tree/model)"
+    echo "kernel=$(uname -r) $(uname -m)"
+    echo "compiler=$(g++ --version | head -1)"
+    echo "opencv=$(pkg-config --modversion opencv4)"
+    echo "git_commit=$(git rev-parse --short HEAD) uncommitted_files=$(git status --porcelain | wc -l)"
+    echo "perf_event_paranoid=$(cat /proc/sys/kernel/perf_event_paranoid)"
+    echo "governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
+    echo "input=$input width=$width height=$height iterations=$iterations"
+    echo "versions=${versions[*]} threads=${threads[*]}"
+} >"$out/system.txt"
+
+./validate --input "$input" >"$out/correctness.txt" || { echo "validate failed; not measuring." >&2; exit 1; }
+
+echo "Idling 60 s for a temperature baseline..."
+sleep 60
+baseline=$(temp)
+echo "baseline_temp=$baseline baseline_$(vcgencmd get_throttled)" >>"$out/system.txt"
+
+for t in "${threads[@]}"; do
+    for v in "${versions[@]}"; do
+        name="${v}_${t}t"
+        while ! awk -v c="$(temp)" -v b="$baseline" 'BEGIN { exit !(c <= b + 5 && c < 80) }'; do
+            sleep 15
+        done
+        pre_temp=$(temp)
+        pre_throttle=$(vcgencmd get_throttled)
+        args=(--version "$v" --threads "$t" --width "$width" --height "$height"
+              --iterations "$iterations" --input "$input")
+        ./sobel_benchmark "${args[@]}" >"$out/${name}_warmup.txt"
+        perf stat -r 5 -e task-clock,cycles:u,instructions:u,cache-references:u,cache-misses:u \
+            -- ./sobel_benchmark "${args[@]}" >"$out/${name}_perf.txt" 2>&1
+        post_temp=$(temp)
+        post_throttle=$(vcgencmd get_throttled)
+        echo "$name before_temp=$pre_temp before_$pre_throttle after_temp=$post_temp after_$post_throttle" >>"$out/thermal.txt"
+        if [[ "$pre_throttle" != "throttled=0x0" || "$post_throttle" != "throttled=0x0" ]]; then
+            echo "WARNING: throttling flag set during $name; discard and repeat this block." | tee -a "$out/thermal.txt" >&2
+        fi
+        echo "done $name (${post_temp} C)"
+    done
+done
+echo "Complete: $out"
