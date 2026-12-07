@@ -11,8 +11,15 @@
 #   3. perf stat -r 5 around sobel_benchmark (five measured runs).
 # Each <version>_<N>t_perf.txt file holds the five runs' benchmark output
 # (loop-only processing_ms_per_frame and checksum) followed by perf's averaged
+# process-wide counters. It also records setup_only_perf.txt (one iteration of
+# the first version, 1 thread) so image loading can be subtracted from the
 # process-wide counters. Summarize with: python3 summarize.py OUTDIR
+#
+# Counters (override with EVENTS=...): task-clock, cycles, instructions, and
+# the Cortex-A72 memory events l2d_cache_refill (L2 misses, i.e. lines read
+# from DRAM), l2d_cache_wb (L2 write-backs to DRAM), and bus_access.
 set -euo pipefail
+events=${EVENTS:-task-clock,cycles:u,instructions:u,l2d_cache_refill:u,l2d_cache_wb:u,bus_access:u}
 
 if [[ $# -ne 6 ]]; then
     echo "Usage: $0 OUTDIR WIDTH HEIGHT ITERATIONS \"VERSIONS\" \"THREADS\"" >&2
@@ -47,6 +54,7 @@ temp() { vcgencmd measure_temp | sed -E 's/.*=([0-9.]+).*/\1/'; }
     echo "governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null || echo unknown)"
     echo "input=$input width=$width height=$height iterations=$iterations"
     echo "versions=${versions[*]} threads=${threads[*]}"
+    echo "events=$events"
 } >"$out/system.txt"
 
 ./validate --input "$input" >"$out/correctness.txt" || { echo "validate failed; not measuring." >&2; exit 1; }
@@ -67,7 +75,7 @@ for t in "${threads[@]}"; do
         args=(--version "$v" --threads "$t" --width "$width" --height "$height"
               --iterations "$iterations" --input "$input")
         ./sobel_benchmark "${args[@]}" >"$out/${name}_warmup.txt"
-        perf stat -r 5 -e task-clock,cycles:u,instructions:u,cache-references:u,cache-misses:u \
+        perf stat -r 5 -e "$events" \
             -- ./sobel_benchmark "${args[@]}" >"$out/${name}_perf.txt" 2>&1
         post_temp=$(temp)
         post_throttle=$(vcgencmd get_throttled)
@@ -78,4 +86,6 @@ for t in "${threads[@]}"; do
         echo "done $name (${post_temp} C)"
     done
 done
+perf stat -r 5 -e "$events" -- ./sobel_benchmark --version "${versions[0]}" --threads 1 \
+    --width "$width" --height "$height" --iterations 1 --input "$input" >"$out/setup_only_perf.txt" 2>&1
 echo "Complete: $out"

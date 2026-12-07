@@ -31,7 +31,7 @@ private:
 
 const std::vector<std::string>& version_names()
 {
-    static const std::vector<std::string> names = {"original", "lab7", "persistent", "neon"};
+    static const std::vector<std::string> names = {"original", "lab7", "persistent", "neon", "fused"};
     return names;
 }
 
@@ -45,6 +45,7 @@ std::unique_ptr<Processor> make_processor(const std::string& version, int thread
     if (version == "lab7") return std::make_unique<Lab7Processor>(threads);
     if (version == "persistent") return make_persistent_processor(threads);
     if (version == "neon") return make_neon_processor(threads);
+    if (version == "fused") return make_fused_processor(threads);
 
     std::string known;
     for (const auto& name : version_names()) known += (known.empty() ? "" : ", ") + name;

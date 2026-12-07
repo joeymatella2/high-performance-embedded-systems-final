@@ -1,0 +1,10 @@
+Idling 60 s for a temperature baseline...
+done neon_1t (53.0 C)
+done fused_1t (55.0 C)
+done neon_2t (56.0 C)
+done fused_2t (56.9 C)
+done neon_4t (59.9 C)
+done fused_4t (60.3 C)
+done neon_8t (59.4 C)
+done fused_8t (60.8 C)
+Complete: /home/admin/projects/pi_results/fused_4k

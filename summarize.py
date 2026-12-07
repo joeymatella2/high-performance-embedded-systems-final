@@ -3,6 +3,10 @@
 
 Usage: python3 summarize.py RESULTS_DIR [BASELINE_VERSION]
 
+If RESULTS_DIR contains setup_only_perf.txt (one iteration), counter values
+are reported per frame with setup removed: (total - setup) / (iterations - 1).
+Otherwise they are total / iterations and include image loading.
+
 For each <version>_<N>t_perf.txt file it reports:
   - loop-only ms/frame: median and range of the five measured runs
     (processing_ms_per_frame printed by sobel_benchmark);
@@ -55,6 +59,9 @@ def parse(path):
         "instructions": counter("instructions:u"),
         "cache_references": counter("cache-references:u"),
         "cache_misses": counter("cache-misses:u"),
+        "l2_refill": counter("l2d_cache_refill:u"),
+        "l2_writeback": counter("l2d_cache_wb:u"),
+        "bus_access": counter("bus_access:u"),
         "elapsed_s": float(elapsed.group(1)) if elapsed else None,
         "multiplexed": bool(re.search(r"\(\d+\.\d+%\)\s*$", text, re.M)),
     }
@@ -66,8 +73,13 @@ def main():
     directory = Path(sys.argv[1])
     baseline = sys.argv[2] if len(sys.argv) == 3 else "lab7"
 
+    setup_path = directory / "setup_only_perf.txt"
+    setup = parse(setup_path) if setup_path.exists() else None
+
     results = {}
     for path in sorted(directory.glob("*_perf.txt")):
+        if path == setup_path:
+            continue
         m = re.match(r"(.+)_(\d+)t_perf\.txt$", path.name)
         results[(m.group(1), int(m.group(2)))] = parse(path)
     if not results:
@@ -80,7 +92,13 @@ def main():
         median = medians[(version, threads)]
         same = medians.get((baseline, threads))
         one = medians.get((baseline, 1))
-        per = lambda value: value / n if value is not None else None
+        def per(field):
+            value = r[field]
+            if value is None:
+                return None
+            if setup is not None and setup[field] is not None:
+                return (value - setup[field]) / (n - 1)
+            return value / n
         rows.append({
             "configuration": f"{version}-{threads}T",
             "runs": len(r["runs"]),
@@ -90,10 +108,14 @@ def main():
             "fps": 1000.0 / median,
             f"speedup_vs_{baseline}_same_threads": same / median if same else None,
             f"speedup_vs_{baseline}_1T": one / median if one else None,
-            "cycles_per_frame": per(r["cycles"]),
-            "instructions_per_frame": per(r["instructions"]),
-            "ipc": r["instructions"] / r["cycles"] if r["instructions"] and r["cycles"] else None,
-            "cache_misses_per_frame": per(r["cache_misses"]),
+            "cycles_per_frame": per("cycles"),
+            "instructions_per_frame": per("instructions"),
+            "ipc": per("instructions") / per("cycles") if per("instructions") and per("cycles") else None,
+            "cache_misses_per_frame": per("cache_misses"),
+            "l2_refills_per_frame": per("l2_refill"),
+            "l2_writebacks_per_frame": per("l2_writeback"),
+            "bus_accesses_per_frame": per("bus_access"),
+            "setup_subtracted": setup is not None,
             "effective_cpus": r["task_clock_ms"] / (r["elapsed_s"] * 1000) if r["task_clock_ms"] and r["elapsed_s"] else None,
             "checksums_agree": len(r["checksums"]) == 1,
             "checksum": next(iter(r["checksums"])) if len(r["checksums"]) == 1 else "MISMATCH",
@@ -114,14 +136,20 @@ def main():
             return f"{value / 1e6:.2f}M"
         return f"{value:.{digits}f}"
 
+    memory = any(row["l2_refills_per_frame"] is not None for row in rows)
+    third = ("L2 refills/frame | L2 writebacks/frame | Bus accesses/frame" if memory
+             else "Cache misses/frame")
+    print(f"Counters per frame: {'setup subtracted' if setup else 'include image loading (no setup_only_perf.txt)'}\n")
     print(f"| Config | Median ms/frame [range] | FPS | vs {baseline} same T | vs {baseline}-1T "
-          "| Cycles/frame | Instr/frame | IPC | Cache misses/frame | Eff. CPUs | Checksums agree |")
-    print("|---|---|---|---|---|---|---|---|---|---|---|")
+          f"| Cycles/frame | Instr/frame | IPC | {third} | Eff. CPUs | Checksums agree |")
+    print("|---" * (11 + (2 if memory else 0)) + "|")
     for row in rows:
+        mem = (f"{fmt(row['l2_refills_per_frame'])} | {fmt(row['l2_writebacks_per_frame'])} | "
+               f"{fmt(row['bus_accesses_per_frame'])}" if memory else fmt(row['cache_misses_per_frame']))
         print(f"| {row['configuration']} | {fmt(row['median_ms'])} [{fmt(row['min_ms'])}–{fmt(row['max_ms'])}] "
               f"| {fmt(row['fps'], 1)} | {fmt(row[f'speedup_vs_{baseline}_same_threads'], 2)}x "
               f"| {fmt(row[f'speedup_vs_{baseline}_1T'], 2)}x | {fmt(row['cycles_per_frame'])} "
-              f"| {fmt(row['instructions_per_frame'])} | {fmt(row['ipc'])} | {fmt(row['cache_misses_per_frame'])} "
+              f"| {fmt(row['instructions_per_frame'])} | {fmt(row['ipc'])} | {mem} "
               f"| {fmt(row['effective_cpus'], 2)} | {fmt(row['checksums_agree'])} |")
     if any(row["counters_multiplexed"] for row in rows):
         print("\nWARNING: perf reported multiplexed counters in at least one file.")

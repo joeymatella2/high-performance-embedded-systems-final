@@ -1,6 +1,7 @@
 // Architectural change 1: persistent worker threads.
 // The same thread pool also runs the NEON kernels ("neon" version), so that
-// persistent vs neon changes only the kernels, not the threading.
+// persistent vs neon changes only the kernels, not the threading, and the
+// fused kernel ("fused" version), which needs no barrier.
 //
 // Lab 7 creates and joins thread_count threads on every frame. This version
 // creates them once, in the constructor, and reuses them for every frame.
@@ -54,11 +55,30 @@ private:
 
 // A band kernel processes rows [first, last) of one stage.
 using BandKernel = void (*)(const cv::Mat& source, cv::Mat& destination, int first, int last);
+// A fused kernel does both stages for its band using a per-thread scratch
+// buffer of 3 * cols bytes, and needs no barrier.
+using FusedKernel = void (*)(const cv::Mat& input, cv::Mat& output, int first, int last,
+                             std::uint8_t* scratch);
 
 class PersistentProcessor : public Processor {
 public:
+    // Two-pass mode: gray_kernel on every band, barrier, sobel_kernel.
     PersistentProcessor(int threads, BandKernel gray_kernel, BandKernel sobel_kernel)
-        : threads_(threads), gray_kernel_(gray_kernel), sobel_kernel_(sobel_kernel), barrier_(threads) {
+        : PersistentProcessor(threads, gray_kernel, sobel_kernel, nullptr) {}
+    // Fused mode: fused_kernel on every band, no barrier.
+    PersistentProcessor(int threads, FusedKernel fused_kernel)
+        : PersistentProcessor(threads, nullptr, nullptr, fused_kernel) {}
+
+    ~PersistentProcessor() override { shutdown(); }
+
+    PersistentProcessor(const PersistentProcessor&) = delete;
+    PersistentProcessor& operator=(const PersistentProcessor&) = delete;
+
+private:
+    PersistentProcessor(int threads, BandKernel gray_kernel, BandKernel sobel_kernel,
+                        FusedKernel fused_kernel)
+        : threads_(threads), gray_kernel_(gray_kernel), sobel_kernel_(sobel_kernel),
+          fused_kernel_(fused_kernel), barrier_(threads) {
         workers_.reserve(threads);
         try {
             for (int i = 0; i < threads; ++i)
@@ -69,11 +89,7 @@ public:
         }
     }
 
-    ~PersistentProcessor() override { shutdown(); }
-
-    PersistentProcessor(const PersistentProcessor&) = delete;
-    PersistentProcessor& operator=(const PersistentProcessor&) = delete;
-
+public:
     void process(const cv::Mat& input, cv::Mat& gray, cv::Mat& output) override {
         check_buffers(input, gray, output);
         {
@@ -92,6 +108,7 @@ public:
 private:
     void worker_loop(int index) {
         std::uint64_t seen_generation = 0;
+        std::vector<std::uint8_t> scratch;  // Fused mode only; owned by this thread.
         for (;;) {
             const cv::Mat* input;
             cv::Mat* gray;
@@ -110,9 +127,15 @@ private:
             const int rows = input->rows;
             const int first = static_cast<int>(1LL * index * rows / threads_);
             const int last = static_cast<int>(1LL * (index + 1) * rows / threads_);
-            gray_kernel_(*input, *gray, first, last);
-            barrier_.wait();
-            sobel_kernel_(*gray, *output, first, last);
+            if (fused_kernel_) {
+                const size_t needed = 3 * static_cast<size_t>(input->cols);
+                if (scratch.size() != needed) scratch.assign(needed, 0);  // First frame or new size only.
+                fused_kernel_(*input, *output, first, last, scratch.data());
+            } else {
+                gray_kernel_(*input, *gray, first, last);
+                barrier_.wait();
+                sobel_kernel_(*gray, *output, first, last);
+            }
 
             {
                 std::lock_guard<std::mutex> lock(mutex_);
@@ -134,6 +157,7 @@ private:
     const int threads_;
     const BandKernel gray_kernel_;
     const BandKernel sobel_kernel_;
+    const FusedKernel fused_kernel_;
     std::vector<std::thread> workers_;
     ReusableBarrier barrier_;
 
@@ -158,4 +182,9 @@ std::unique_ptr<Processor> make_persistent_processor(int threads)
 std::unique_ptr<Processor> make_neon_processor(int threads)
 {
     return std::make_unique<PersistentProcessor>(threads, gray_rows_neon, sobel_rows_neon);
+}
+
+std::unique_ptr<Processor> make_fused_processor(int threads)
+{
+    return std::make_unique<PersistentProcessor>(threads, fused_rows_neon);
 }

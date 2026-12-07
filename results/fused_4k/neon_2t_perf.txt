@@ -1,0 +1,72 @@
+configuration=neon-2T
+version=neon
+threads=2
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2799.601
+processing_ms_per_frame=13.998
+configuration=neon-2T
+version=neon
+threads=2
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2810.366
+processing_ms_per_frame=14.052
+configuration=neon-2T
+version=neon
+threads=2
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2799.261
+processing_ms_per_frame=13.996
+configuration=neon-2T
+version=neon
+threads=2
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2833.336
+processing_ms_per_frame=14.167
+configuration=neon-2T
+version=neon
+threads=2
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2802.381
+processing_ms_per_frame=14.012
+
+ Performance counter stats for './sobel_benchmark --version neon --threads 2 --width 3840 --height 2160 --iterations 200 --input inputs/frame2000.png' (5 runs):
+
+     6,561,693,467      task-clock:u                     #    1.619 CPUs utilized               ( +-  0.92% )
+     9,503,236,580      cycles:u                         #    1.448 GHz                         ( +-  1.01% )
+     7,799,287,664      instructions:u                   #    0.82  insn per cycle              ( +-  0.00% )
+       111,703,347      l2d_cache_refill:u               #   17.024 M/sec                       ( +-  0.51% )
+         4,351,267      l2d_cache_wb:u                   #  663.132 K/sec                       ( +- 14.92% )
+       658,119,984      bus_access:u                     #  100.297 M/sec                       ( +-  0.34% )
+
+           4.05171 +- 0.00620 seconds time elapsed  ( +-  0.15% )
+

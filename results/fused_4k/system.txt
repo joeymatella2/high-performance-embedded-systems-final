@@ -1,0 +1,13 @@
+date=2026-12-07T06:39:52+01:00
+model=Raspberry Pi 4 Model B Rev 1.2
+kernel=6.18.60+rpt-rpi-v8 aarch64
+compiler=g++ (Debian 14.2.0-19) 14.2.0
+opencv=4.10.0
+git_commit=none uncommitted_files=0
+source_sha256=a37170a2a217ef50
+perf_event_paranoid=2
+governor=ondemand
+input=inputs/frame2000.png width=3840 height=2160 iterations=200
+versions=neon fused threads=1 2 4 8
+events=task-clock,cycles:u,instructions:u,l2d_cache_refill:u,l2d_cache_wb:u,bus_access:u
+baseline_temp=46.2 baseline_throttled=0x0

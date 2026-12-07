@@ -100,4 +100,8 @@ measure_block neon_1t neon 1
 measure_block neon_2t neon 2
 measure_block neon_4t neon 4
 measure_block neon_8t neon 8
+measure_block fused_1t fused 1
+measure_block fused_2t fused 2
+measure_block fused_4t fused 4
+measure_block fused_8t fused 8
 echo "Collection complete. Inspect event support, counter active time, and variation in every perf file."

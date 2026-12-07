@@ -11,6 +11,7 @@ Every implementation is selected with `--version` in all three programs.
 | `original` | Scalar Lab 2 reference built at `-O0`; defines the expected output | 1 only |
 | `lab7` | Lab 6/7 two-pass kernel (`-O3 -ftree-vectorize`); creates and joins threads every frame, barrier between grayscale and Sobel | any |
 | `persistent` | Change 1: same kernels, bands, and barrier as `lab7`, but the worker threads are created once and reused for every frame | any |
+| `fused` | Change 3: same pool and NEON row kernels as `neon`, but each thread converts gray rows into its own 3-row ring buffer and runs Sobel immediately; bands convert their own halo rows, so there is no full-frame gray image and no barrier | any |
 | `neon` | Change 2: `persistent` thread pool running hand-written NEON kernels (16 pixels per instruction group). Falls back to scalar code on non-ARM builds; `sobel_benchmark` prints `neon_compiled=yes/no` | any |
 
 Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
@@ -24,6 +25,7 @@ Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
 | `reference.cpp` | `original` kernel (built `-O0`) |
 | `optimized.cpp` | `lab7` version and the shared `gray_rows` / `sobel_rows` kernels |
 | `persistent.cpp` | Thread pool and reusable barrier used by `persistent` and `neon` |
+| `fused.cpp` | `fused_rows_neon`: fused grayscale + Sobel band with a 3-row ring buffer |
 | `neon.cpp` | NEON row kernels `gray_row_neon` / `sobel_row_neon` and band wrappers |
 | `compare.sh`, `summarize.py` | Pi comparison runs (5 perf-stat runs per configuration) and their summary table |
 | `benchmark.cpp` | `sobel_benchmark`: benchmark mode |

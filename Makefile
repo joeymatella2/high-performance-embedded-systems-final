@@ -7,7 +7,7 @@ OPT_FLAGS := $(COMMON_FLAGS) -O3 -ftree-vectorize
 
 HEADERS := image_processing.h input.h versions.h
 # Every implementation, linked into all three programs.
-KERNEL_OBJS := versions.o reference.o optimized.o persistent.o neon.o common.o
+KERNEL_OBJS := versions.o reference.o optimized.o persistent.o neon.o fused.o common.o
 
 .PHONY: all clean
 all: sobel_benchmark validate sobel_video

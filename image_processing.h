@@ -25,6 +25,11 @@ void sobel_row_neon(const std::uint8_t* top, const std::uint8_t* mid,
 void gray_rows_neon(const cv::Mat& input, cv::Mat& gray, int first, int last);
 void sobel_rows_neon(const cv::Mat& gray, cv::Mat& output, int first, int last);
 
+// Fused grayscale + Sobel for one band using a 3-row ring buffer (fused.cpp).
+// Writes the same output rows as sobel_rows(first, last); scratch is 3 * cols.
+void fused_rows_neon(const cv::Mat& input, cv::Mat& output, int first, int last,
+                     std::uint8_t* scratch);
+
 void check_buffers(const cv::Mat& input, const cv::Mat& gray,
                    const cv::Mat& output);
 std::uint64_t checksum(const cv::Mat& image);
