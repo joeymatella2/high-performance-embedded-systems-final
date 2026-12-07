@@ -1,0 +1,66 @@
+configuration=lab7-4T
+version=lab7
+threads=4
+iterations=100
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=3631.924
+processing_ms_per_frame=36.319
+configuration=lab7-4T
+version=lab7
+threads=4
+iterations=100
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=3626.636
+processing_ms_per_frame=36.266
+configuration=lab7-4T
+version=lab7
+threads=4
+iterations=100
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=3623.543
+processing_ms_per_frame=36.235
+configuration=lab7-4T
+version=lab7
+threads=4
+iterations=100
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=3646.695
+processing_ms_per_frame=36.467
+configuration=lab7-4T
+version=lab7
+threads=4
+iterations=100
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=3648.590
+processing_ms_per_frame=36.486
+
+ Performance counter stats for './sobel_benchmark --version lab7 --threads 4 --width 3840 --height 2160 --iterations 100 --input inputs/frame2000.png' (5 runs):
+
+    15,321,485,875      task-clock:u                     #    3.150 CPUs utilized               ( +-  0.04% )
+    22,490,899,641      cycles:u                         #    1.468 GHz                         ( +-  0.03% )
+    38,290,887,657      instructions:u                   #    1.70  insn per cycle              ( +-  0.00% )
+    14,380,959,548      cache-references:u               #  938.614 M/sec                       ( +-  0.00% )
+        60,461,216      cache-misses:u                   #    0.42% of all cache refs           ( +-  0.18% )
+
+           4.86394 +- 0.00512 seconds time elapsed  ( +-  0.11% )
+

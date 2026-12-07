@@ -1,0 +1,66 @@
+configuration=persistent-1T
+version=persistent
+threads=1
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=1228.228
+processing_ms_per_frame=0.061
+configuration=persistent-1T
+version=persistent
+threads=1
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=1224.441
+processing_ms_per_frame=0.061
+configuration=persistent-1T
+version=persistent
+threads=1
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=1241.818
+processing_ms_per_frame=0.062
+configuration=persistent-1T
+version=persistent
+threads=1
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=1229.269
+processing_ms_per_frame=0.061
+configuration=persistent-1T
+version=persistent
+threads=1
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=1231.036
+processing_ms_per_frame=0.062
+
+ Performance counter stats for './sobel_benchmark --version persistent --threads 1 --width 64 --height 36 --iterations 20000 --input inputs/frame2000.png' (5 runs):
+
+     2,355,694,521      task-clock:u                     #    0.977 CPUs utilized               ( +-  0.22% )
+     2,736,814,189      cycles:u                         #    1.162 GHz                         ( +-  0.28% )
+     3,310,232,516      instructions:u                   #    1.21  insn per cycle              ( +-  0.00% )
+     1,237,318,646      cache-references:u               #  525.246 M/sec                       ( +-  0.03% )
+        58,673,844      cache-misses:u                   #    4.74% of all cache refs           ( +-  0.56% )
+
+           2.41045 +- 0.00493 seconds time elapsed  ( +-  0.20% )
+

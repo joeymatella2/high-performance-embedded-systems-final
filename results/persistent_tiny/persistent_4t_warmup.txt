@@ -1,0 +1,11 @@
+configuration=persistent-4T
+version=persistent
+threads=4
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=975.813
+processing_ms_per_frame=0.049

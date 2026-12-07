@@ -1,0 +1,8 @@
+lab7_1t before_temp=49.1 before_throttled=0x0 after_temp=55.0 after_throttled=0x0
+persistent_1t before_temp=50.6 before_throttled=0x0 after_temp=54.0 after_throttled=0x0
+lab7_2t before_temp=54.0 before_throttled=0x0 after_temp=56.4 after_throttled=0x0
+persistent_2t before_temp=50.1 before_throttled=0x0 after_temp=56.4 after_throttled=0x0
+lab7_4t before_temp=51.1 before_throttled=0x0 after_temp=58.4 after_throttled=0x0
+persistent_4t before_temp=53.0 before_throttled=0x0 after_temp=58.4 after_throttled=0x0
+lab7_8t before_temp=52.1 before_throttled=0x0 after_temp=58.9 after_throttled=0x0
+persistent_8t before_temp=53.5 before_throttled=0x0 after_temp=60.3 after_throttled=0x0

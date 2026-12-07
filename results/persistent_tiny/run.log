@@ -1,0 +1,10 @@
+Idling 60 s for a temperature baseline...
+done lab7_1t (55.0 C)
+done persistent_1t (54.0 C)
+done lab7_2t (56.4 C)
+done persistent_2t (56.4 C)
+done lab7_4t (58.4 C)
+done persistent_4t (58.4 C)
+done lab7_8t (58.9 C)
+done persistent_8t (60.3 C)
+Complete: results/persistent_tiny
