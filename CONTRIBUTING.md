@@ -62,6 +62,13 @@ sudo apt install libegl-dev libgles-dev libgbm-dev
 The GPU is the render node `/dev/dri/renderD128`; the user needs to be in the
 `render` group.
 
+`make GPU=1` also builds `gpu_check`, which uploads a frame to a GPU buffer,
+reads it back, verifies every byte, and reports median transfer times:
+
+```bash
+./gpu_check --input inputs/frame2000.png --iterations 30
+```
+
 ## Validate (on the Pi, before any measurement)
 
 ```bash
