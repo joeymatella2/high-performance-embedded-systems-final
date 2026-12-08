@@ -6,6 +6,9 @@
 // of every gpu frame, so they set a floor under its time per frame.
 // Milestone 3: runs the grayscale shader, compares its output with the CPU
 // grayscale kernel pixel by pixel, and reports the median shader time.
+// Milestone 5: times each phase of a full frame (upload, gray, Sobel,
+// read-back) separately, with glFinish between phases, and the same frame
+// with no glFinish in between (what one gpu process() call costs).
 //
 // Usage: ./gpu_check --input inputs/frame2000.png --iterations 50
 
@@ -45,6 +48,15 @@ int main(int argc, char** argv)
             std::cout << "gray_first_difference_x=" << gray.first_difference % input.cols << '\n'
                       << "gray_first_difference_y=" << gray.first_difference / input.cols << '\n';
         std::cout << "gray_compute_ms_median=" << gray.compute_ms << '\n';
+
+        const GpuPhaseCheck phases = gpu_phase_check(input, options.iterations);
+        const double sum = phases.upload_ms + phases.gray_ms + phases.sobel_ms + phases.download_ms;
+        std::cout << "phase_upload_ms_median=" << phases.upload_ms << '\n'
+                  << "phase_gray_ms_median=" << phases.gray_ms << '\n'
+                  << "phase_sobel_ms_median=" << phases.sobel_ms << '\n'
+                  << "phase_download_ms_median=" << phases.download_ms << '\n'
+                  << "phase_sum_ms=" << sum << '\n'
+                  << "frame_unbroken_ms_median=" << phases.unbroken_ms << '\n';
         return check.round_trip_ok && gray.differing == 0 ? 0 : 2;
     } catch (const std::exception& error) {
         std::cerr << "Error: " << error.what() << '\n';

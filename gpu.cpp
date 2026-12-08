@@ -555,6 +555,64 @@ GpuTransferCheck gpu_transfer_check(const cv::Mat& input, int iterations)
     return result;
 }
 
+GpuPhaseCheck gpu_phase_check(const cv::Mat& input, int iterations)
+{
+    if (input.type() != CV_8UC3 || input.rows < 3 || input.cols < 3 || !input.isContinuous())
+        throw std::invalid_argument("gpu_phase_check expects a continuous BGR image of at least 3x3");
+    using Clock = std::chrono::steady_clock;
+    const auto ms = [](Clock::time_point a, Clock::time_point b) {
+        return std::chrono::duration<double, std::milli>(b - a).count();
+    };
+
+    GpuContext gpu;
+    gpu.ensure_buffers(input.rows, input.cols);
+    std::vector<std::uint8_t> output(gpu.output_bytes());
+
+    // One untimed frame first, so shader and buffer setup is not measured.
+    gpu.upload(input);
+    gpu.run_gray();
+    gpu.run_sobel();
+    gpu.download(gpu.output_buffer(), gpu.output_bytes(), output.data());
+
+    std::vector<double> upload, gray, sobel, download, unbroken;
+    for (int i = 0; i < iterations; ++i) {
+        // Phases separated by glFinish: each gap is one phase alone.
+        glFinish();
+        const auto t0 = Clock::now();
+        gpu.upload(input);
+        glFinish();
+        const auto t1 = Clock::now();
+        gpu.run_gray();
+        glFinish();
+        const auto t2 = Clock::now();
+        gpu.run_sobel();
+        glFinish();
+        const auto t3 = Clock::now();
+        gpu.download(gpu.output_buffer(), gpu.output_bytes(), output.data());
+        const auto t4 = Clock::now();
+        upload.push_back(ms(t0, t1));
+        gray.push_back(ms(t1, t2));
+        sobel.push_back(ms(t2, t3));
+        download.push_back(ms(t3, t4));
+
+        // The same frame with no glFinish in between, as in process().
+        const auto u0 = Clock::now();
+        gpu.upload(input);
+        gpu.run_gray();
+        gpu.run_sobel();
+        gpu.download(gpu.output_buffer(), gpu.output_bytes(), output.data());
+        const auto u1 = Clock::now();
+        unbroken.push_back(ms(u0, u1));
+    }
+    GpuPhaseCheck result;
+    result.upload_ms = median(upload);
+    result.gray_ms = median(gray);
+    result.sobel_ms = median(sobel);
+    result.download_ms = median(download);
+    result.unbroken_ms = median(unbroken);
+    return result;
+}
+
 GpuGrayCheck gpu_gray_check(const cv::Mat& input, int iterations)
 {
     if (input.type() != CV_8UC3 || input.rows < 3 || input.cols < 3 || !input.isContinuous())

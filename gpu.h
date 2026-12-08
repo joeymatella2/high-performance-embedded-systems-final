@@ -22,6 +22,20 @@ struct GpuGrayCheck {
     double compute_ms = 0;             // median time of the grayscale dispatch alone
 };
 
+struct GpuPhaseCheck {
+    // Medians over the iterations, each phase separated by glFinish.
+    double upload_ms = 0;    // CPU -> GPU copy of the BGR frame
+    double gray_ms = 0;      // grayscale dispatch
+    double sobel_ms = 0;     // Sobel dispatch
+    double download_ms = 0;  // map + copy of the Sobel output (GPU -> CPU)
+    // Median of the same four steps with no glFinish in between: what one
+    // gpu process() call costs.
+    double unbroken_ms = 0;
+};
+
+// Milestone 5: time each phase of a full gpu frame separately.
+GpuPhaseCheck gpu_phase_check(const cv::Mat& input, int iterations);
+
 // Milestone 3: run the grayscale shader iterations times, compare the first
 // result with the CPU grayscale kernel, and time the dispatch alone.
 GpuGrayCheck gpu_gray_check(const cv::Mat& input, int iterations);
