@@ -5,9 +5,9 @@
 // build steps, validation, and measurement.
 //
 // Status: milestone 1 (headless ES 3.1 context), milestone 2 (GPU buffers,
-// upload, read-back), and milestone 3 (grayscale compute shader) are done and
-// checked by ./gpu_check. process() throws until the Sobel shader exists
-// (milestone 4).
+// upload, read-back), milestone 3 (grayscale compute shader, checked by
+// ./gpu_check), and milestone 4 (Sobel compute shader; process() is complete
+// and checked by ./validate) are done.
 //
 // Contract (checked automatically by ./validate):
 //   input   CV_8UC3 BGR, any size from 3x3 to 3840x2160, continuous rows.
@@ -76,9 +76,6 @@ void check_gl(const char* what)
     }
 }
 
-// Storage buffers are addressed in 32-bit words, so sizes are rounded up to 4.
-std::size_t round_up_4(std::size_t bytes) { return (bytes + 3) & ~static_cast<std::size_t>(3); }
-
 // Invocations per workgroup for the grayscale shader (V3D allows up to 256).
 constexpr GLuint kGrayWorkgroupSize = 64;
 
@@ -115,6 +112,101 @@ void main() {
     uint p2 = luma(byte_of(w1, 2u), byte_of(w1, 3u), byte_of(w2, 0u));
     uint p3 = luma(byte_of(w2, 1u), byte_of(w2, 2u), byte_of(w2, 3u));
     gray[i] = p0 | (p1 << 8u) | (p2 << 16u) | (p3 << 24u);
+}
+)GLSL";
+
+// Invocations per workgroup for the Sobel shader.
+constexpr GLuint kSobelWorkgroupSize = 64;
+
+// Sobel compute shader (milestone 4).
+//
+// The output is (rows - 2) x (cols - 2) bytes, stored contiguously, so its
+// row width is usually not a multiple of 4. A shader can only store whole
+// 32-bit words, so each invocation owns exactly one output word: output
+// bytes 4k .. 4k+3 in flat (row-major) order. No two invocations ever write
+// the same word, so no atomics are needed.
+//
+// Fast path (almost every word): the 4 output pixels are in the same output
+// row oy, at columns ox .. ox+3. They need gray columns ox .. ox+5 from gray
+// rows oy, oy+1, oy+2. Six bytes starting at any byte offset fit in 3
+// consecutive words, so each gray row costs 3 word loads (9 per invocation).
+// The gray buffer has 2 extra words of padding so the third load is always
+// inside the buffer, even at the very end of the frame.
+//
+// Slow path (about one word per output row, plus the last word): the 4
+// pixels wrap onto the next output row, or run past the end of the output.
+// Each pixel is then computed on its own with single-byte reads; pixels past
+// the end are written as 0 into the buffer padding, which is never copied
+// back.
+//
+// The arithmetic is exactly reference.cpp's, in signed 32-bit integers.
+const char* const kSobelShader = R"GLSL(#version 310 es
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Gray { uint gray[]; };
+layout(std430, binding = 1) writeonly buffer Output { uint result[]; };
+uniform uint cols;          // gray (= input) width
+uniform uint out_cols;      // cols - 2
+uniform uint out_pixels;    // (rows - 2) * (cols - 2)
+uniform uint out_words;     // ceil(out_pixels / 4)
+
+uint gray_at(uint x, uint y) {
+    uint p = y * cols + x;
+    return (gray[p >> 2u] >> (8u * (p & 3u))) & 0xFFu;
+}
+
+// Sobel value from the 3x3 neighbourhood t (row above), m, b (row below),
+// columns 0, 1, 2 left to right.
+uint sobel(int t0, int t1, int t2, int m0, int m2, int b0, int b1, int b2) {
+    int gx = (t2 + 2 * m2 + b2) - (t0 + 2 * m0 + b0);
+    int gy = (b0 + 2 * b1 + b2) - (t0 + 2 * t1 + t2);
+    int ax = abs(gx);
+    int ay = abs(gy);
+    int magnitude = ax > ay ? ax + (ay >> 1) : ay + (ax >> 1);
+    return uint(min(magnitude, 255));
+}
+
+uint sobel_at(uint ox, uint oy) {   // output pixel (ox, oy), centred on gray (ox+1, oy+1)
+    return sobel(int(gray_at(ox, oy)),      int(gray_at(ox + 1u, oy)),      int(gray_at(ox + 2u, oy)),
+                 int(gray_at(ox, oy + 1u)),                                 int(gray_at(ox + 2u, oy + 1u)),
+                 int(gray_at(ox, oy + 2u)), int(gray_at(ox + 1u, oy + 2u)), int(gray_at(ox + 2u, oy + 2u)));
+}
+
+// Gray bytes (x .. x+5, y) as six ints, from 3 word loads.
+void load_six(uint x, uint y, out int v[6]) {
+    uint p = y * cols + x;
+    uint w = p >> 2u;
+    uint s = p & 3u;
+    uint words[3] = uint[3](gray[w], gray[w + 1u], gray[w + 2u]);
+    for (uint j = 0u; j < 6u; ++j) {
+        uint q = s + j;
+        v[j] = int((words[q >> 2u] >> (8u * (q & 3u))) & 0xFFu);
+    }
+}
+
+void main() {
+    uint k = gl_GlobalInvocationID.x;
+    if (k >= out_words) return;
+    uint first = 4u * k;
+    uint oy = first / out_cols;
+    uint ox = first - oy * out_cols;
+    uint bits = 0u;
+    if (ox + 3u < out_cols && first + 3u < out_pixels) {
+        int t[6], m[6], b[6];
+        load_six(ox, oy, t);
+        load_six(ox, oy + 1u, m);
+        load_six(ox, oy + 2u, b);
+        for (int i = 0; i < 4; ++i)
+            bits |= sobel(t[i], t[i + 1], t[i + 2], m[i], m[i + 2], b[i], b[i + 1], b[i + 2])
+                      << (8u * uint(i));
+    } else {
+        for (uint i = 0u; i < 4u; ++i) {
+            uint index = first + i;
+            if (index >= out_pixels) break;
+            uint y = index / out_cols;
+            bits |= sobel_at(index - y * out_cols, y) << (8u * i);
+        }
+    }
+    result[k] = bits;
 }
 )GLSL";
 
@@ -182,18 +274,23 @@ public:
         input_bytes_ = pixels * 3;
         gray_bytes_ = pixels;
         output_bytes_ = static_cast<std::size_t>(rows - 2) * (cols - 2);
+        output_words_ = (output_bytes_ + 3) / 4;
+        if ((output_words_ + kSobelWorkgroupSize - 1) / kSobelWorkgroupSize >
+            static_cast<std::size_t>(max_workgroups_x_))
+            throw std::invalid_argument("gpu: frame too large for a 1-D Sobel dispatch");
         if (!input_buffer_) glGenBuffers(1, &input_buffer_);
         if (!gray_buffer_) glGenBuffers(1, &gray_buffer_);
         if (!output_buffer_) glGenBuffers(1, &output_buffer_);
         // Input and gray are padded to whole 4-pixel groups (12 and 4 bytes)
         // so the grayscale shader's last group stays inside the buffers.
-        // STREAM: written or read once per frame.
+        // Gray gets 2 more words so the Sobel shader's 3-word row loads
+        // never leave the buffer. STREAM: written or read once per frame.
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, input_buffer_);
         glBufferData(GL_SHADER_STORAGE_BUFFER, pixel_groups_ * 12, nullptr, GL_STREAM_DRAW);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, gray_buffer_);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, pixel_groups_ * 4, nullptr, GL_STREAM_COPY);
+        glBufferData(GL_SHADER_STORAGE_BUFFER, pixel_groups_ * 4 + 8, nullptr, GL_STREAM_COPY);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, output_buffer_);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, round_up_4(output_bytes_), nullptr, GL_STREAM_READ);
+        glBufferData(GL_SHADER_STORAGE_BUFFER, output_words_ * 4, nullptr, GL_STREAM_READ);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
         check_gl("allocating GPU buffers");
         rows_ = rows;
@@ -239,6 +336,23 @@ public:
         glDispatchCompute(workgroups, 1, 1);
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
         check_gl("grayscale dispatch");
+    }
+
+    // Sobel pass: gray buffer -> output buffer, on the GPU. Must follow
+    // run_gray(), whose barrier makes the gray values visible here.
+    void run_sobel() {
+        glUseProgram(sobel_program_);
+        glUniform1ui(sobel_cols_location_, static_cast<GLuint>(cols_));
+        glUniform1ui(sobel_out_cols_location_, static_cast<GLuint>(cols_ - 2));
+        glUniform1ui(sobel_out_pixels_location_, static_cast<GLuint>(output_bytes_));
+        glUniform1ui(sobel_out_words_location_, static_cast<GLuint>(output_words_));
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, gray_buffer_);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, output_buffer_);
+        const GLuint workgroups =
+            static_cast<GLuint>((output_words_ + kSobelWorkgroupSize - 1) / kSobelWorkgroupSize);
+        glDispatchCompute(workgroups, 1, 1);
+        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT | GL_BUFFER_UPDATE_BARRIER_BIT);
+        check_gl("Sobel dispatch");
     }
 
     GLuint input_buffer() const { return input_buffer_; }
@@ -297,6 +411,16 @@ private:
         gray_program_ = build_compute_program(kGrayShader, "grayscale");
         gray_groups_location_ = glGetUniformLocation(gray_program_, "pixel_groups");
         if (gray_groups_location_ < 0) throw std::runtime_error("grayscale shader has no pixel_groups uniform");
+        sobel_program_ = build_compute_program(kSobelShader, "Sobel");
+        const auto uniform = [this](const char* name) {
+            const GLint location = glGetUniformLocation(sobel_program_, name);
+            if (location < 0) throw std::runtime_error(std::string("Sobel shader has no ") + name + " uniform");
+            return location;
+        };
+        sobel_cols_location_ = uniform("cols");
+        sobel_out_cols_location_ = uniform("out_cols");
+        sobel_out_pixels_location_ = uniform("out_pixels");
+        sobel_out_words_location_ = uniform("out_words");
         glGetIntegeri_v(GL_MAX_COMPUTE_WORK_GROUP_COUNT, 0, &max_workgroups_x_);
         check_gl("creating shader programs");
     }
@@ -311,13 +435,14 @@ private:
                 if (gray_buffer_) glDeleteBuffers(1, &gray_buffer_);
                 if (output_buffer_) glDeleteBuffers(1, &output_buffer_);
                 if (gray_program_) glDeleteProgram(gray_program_);
+                if (sobel_program_) glDeleteProgram(sobel_program_);
             }
             eglMakeCurrent(display_, EGL_NO_SURFACE, EGL_NO_SURFACE, EGL_NO_CONTEXT);
             if (context_ != EGL_NO_CONTEXT) eglDestroyContext(display_, context_);
             eglTerminate(display_);
         }
         input_buffer_ = gray_buffer_ = output_buffer_ = 0;
-        gray_program_ = 0;
+        gray_program_ = sobel_program_ = 0;
         context_ = EGL_NO_CONTEXT;
         display_ = EGL_NO_DISPLAY;
         if (gbm_) gbm_device_destroy(gbm_);
@@ -333,6 +458,11 @@ private:
 
     GLuint gray_program_ = 0;
     GLint gray_groups_location_ = -1;
+    GLuint sobel_program_ = 0;
+    GLint sobel_cols_location_ = -1;
+    GLint sobel_out_cols_location_ = -1;
+    GLint sobel_out_pixels_location_ = -1;
+    GLint sobel_out_words_location_ = -1;
     GLint max_workgroups_x_ = 0;
 
     GLuint input_buffer_ = 0;
@@ -344,6 +474,7 @@ private:
     std::size_t input_bytes_ = 0;
     std::size_t gray_bytes_ = 0;
     std::size_t output_bytes_ = 0;
+    std::size_t output_words_ = 0;
 };
 
 class GpuProcessor : public Processor {
@@ -360,10 +491,10 @@ public:
         gpu_.ensure_buffers(input.rows, input.cols);
         gpu_.upload(input);
         gpu_.run_gray();
-        // TODO(GPU, milestone 4): dispatch Sobel (reading gpu_.gray_buffer(),
-        // writing gpu_.output_buffer()) with the exact integer math above, then:
-        //     gpu_.download(gpu_.output_buffer(), gpu_.output_bytes(), output.data);
-        throw std::logic_error("gpu version is not implemented yet (see gpu.cpp)");
+        gpu_.run_sobel();
+        // Mapping the output buffer waits for both passes to finish.
+        if (!output.isContinuous()) throw std::invalid_argument("gpu: output rows must be continuous");
+        gpu_.download(gpu_.output_buffer(), gpu_.output_bytes(), output.data);
     }
 
 private:

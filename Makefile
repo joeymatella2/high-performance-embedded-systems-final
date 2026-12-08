@@ -5,6 +5,10 @@ COMMON_FLAGS := -std=c++17 -Wall -Wextra -Wpedantic -pthread
 REF_FLAGS := $(COMMON_FLAGS) -O0
 OPT_FLAGS := $(COMMON_FLAGS) -O3 -ftree-vectorize
 
+# A bare `make` builds everything (build_mode.stamp below would otherwise be
+# the first target).
+.DEFAULT_GOAL := all
+
 HEADERS := image_processing.h input.h versions.h gpu.h
 # Every implementation, linked into all three programs.
 KERNEL_OBJS := versions.o reference.o optimized.o persistent.o neon.o fused.o common.o
