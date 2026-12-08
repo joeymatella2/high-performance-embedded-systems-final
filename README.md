@@ -11,7 +11,7 @@ Every implementation is selected with `--version` in all three programs.
 | `original` | Scalar Lab 2 reference built at `-O0`; defines the expected output | 1 only |
 | `lab7` | Lab 6/7 two-pass kernel (`-O3 -ftree-vectorize`); creates and joins threads every frame, barrier between grayscale and Sobel | any |
 | `persistent` | Change 1: same kernels, bands, and barrier as `lab7`, but the worker threads are created once and reused for every frame | any |
-| `gpu` | Change 4 (Luke): OpenGL ES 3.1 compute shaders on the VideoCore VI. Skeleton only; built with `make GPU=1`, see `CONTRIBUTING.md` | 1 only |
+| `gpu` | Change 4 (Luke): OpenGL ES 3.1 compute shaders on the VideoCore VI. Each frame is uploaded to GPU memory, a grayscale shader and a Sobel shader run on the GPU (4 pixels per invocation, one 32-bit word), and the output is read back. Built with `make GPU=1`, see `CONTRIBUTING.md` | 1 only |
 | `fused` | Change 3: same pool and NEON row kernels as `neon`, but each thread converts gray rows into its own 3-row ring buffer and runs Sobel immediately; bands convert their own halo rows, so there is no full-frame gray image and no barrier | any |
 | `neon` | Change 2: `persistent` thread pool running hand-written NEON kernels (16 pixels per instruction group). Falls back to scalar code on non-ARM builds; `sobel_benchmark` prints `neon_compiled=yes/no` | any |
 
@@ -26,7 +26,7 @@ Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
 | `reference.cpp` | `original` kernel (built `-O0`) |
 | `optimized.cpp` | `lab7` version and the shared `gray_rows` / `sobel_rows` kernels |
 | `persistent.cpp` | Thread pool and reusable barrier used by `persistent` and `neon` |
-| `gpu.cpp` | `gpu` version skeleton (only compiled with `make GPU=1`) |
+| `gpu.cpp` | `gpu` version: headless EGL/GBM context, two compute shaders (only compiled with `make GPU=1`) |
 | `CONTRIBUTING.md` | How to add a version: interface contract, build, validation, measurement |
 | `fused.cpp` | `fused_rows_neon`: fused grayscale + Sobel band with a 3-row ring buffer |
 | `neon.cpp` | NEON row kernels `gray_row_neon` / `sobel_row_neon` and band wrappers |
