@@ -31,21 +31,36 @@ private:
 
 const std::vector<std::string>& version_names()
 {
-    static const std::vector<std::string> names = {"original", "lab7", "persistent", "neon", "fused"};
+    static const std::vector<std::string> names = {
+        "original", "lab7", "persistent", "neon", "fused",
+#ifdef HAVE_GPU
+        "gpu",  // Only in `make GPU=1` builds.
+#endif
+    };
     return names;
+}
+
+bool single_threaded(const std::string& version)
+{
+    return version == "original" || version == "gpu";
 }
 
 std::unique_ptr<Processor> make_processor(const std::string& version, int threads)
 {
     if (threads < 1) throw std::invalid_argument("thread count must be at least 1");
-    if (version == "original") {
-        if (threads != 1) throw std::invalid_argument("version original requires 1 thread");
-        return std::make_unique<OriginalProcessor>();
-    }
+    if (single_threaded(version) && threads != 1)
+        throw std::invalid_argument("version " + version + " requires 1 thread");
+    if (version == "original") return std::make_unique<OriginalProcessor>();
     if (version == "lab7") return std::make_unique<Lab7Processor>(threads);
     if (version == "persistent") return make_persistent_processor(threads);
     if (version == "neon") return make_neon_processor(threads);
     if (version == "fused") return make_fused_processor(threads);
+#ifdef HAVE_GPU
+    if (version == "gpu") return make_gpu_processor();
+#else
+    if (version == "gpu")
+        throw std::invalid_argument("this build has no GPU support; rebuild with: make GPU=1");
+#endif
 
     std::string known;
     for (const auto& name : version_names()) known += (known.empty() ? "" : ", ") + name;
@@ -54,6 +69,6 @@ std::unique_ptr<Processor> make_processor(const std::string& version, int thread
 
 std::string configuration_name(const std::string& version, int threads)
 {
-    if (version == "original") return version;
+    if (single_threaded(version)) return version;
     return version + "-" + std::to_string(threads) + "T";
 }

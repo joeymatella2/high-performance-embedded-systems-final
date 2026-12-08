@@ -23,6 +23,9 @@ public:
 // reference and only supports one thread.
 const std::vector<std::string>& version_names();
 
+// True for versions that only run with one thread ("original", "gpu").
+bool single_threaded(const std::string& version);
+
 // Throws std::invalid_argument for an unknown version or bad thread count.
 std::unique_ptr<Processor> make_processor(const std::string& version, int threads);
 
@@ -30,6 +33,7 @@ std::unique_ptr<Processor> make_processor(const std::string& version, int thread
 std::unique_ptr<Processor> make_persistent_processor(int threads);  // persistent.cpp
 std::unique_ptr<Processor> make_neon_processor(int threads);        // persistent.cpp + neon.cpp
 std::unique_ptr<Processor> make_fused_processor(int threads);       // persistent.cpp + fused.cpp
+std::unique_ptr<Processor> make_gpu_processor();                    // gpu.cpp, only with make GPU=1
 
 // "original" or e.g. "lab7-4T", used in printed output.
 std::string configuration_name(const std::string& version, int threads);

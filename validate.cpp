@@ -114,7 +114,8 @@ int main(int argc, char** argv)
         images.push_back({"noise", noise(640, 360, 3)});
         images.push_back({"checker", checker(19, 13)});
 
-        const std::vector<int> thread_counts = {1, 2, 3, 4, 8};
+        const std::vector<int> multi_thread_counts = {1, 2, 3, 4, 8};
+        const std::vector<int> single_thread_count = {1};
 
         std::cout << "image,size,configuration,checksum,reference_checksum,"
                      "max_pixel_difference,differing_pixels,difference_box_x,difference_box_y,pass\n";
@@ -132,19 +133,31 @@ int main(int argc, char** argv)
 
             for (const std::string& version : version_names()) {
                 if (version == "original") continue;
-                for (int threads : thread_counts) {
-                    auto processor = make_processor(version, threads);
+                for (int threads : single_threaded(version) ? single_thread_count : multi_thread_counts) {
                     // Report the first failing frame, or the last frame if all pass.
                     std::uint64_t actual = 0;
                     Comparison diff;
                     bool pass = true;
-                    for (int frame_number = 0; frame_number < kFramesPerTest && pass; ++frame_number) {
-                        output.setTo(cv::Scalar(0));
-                        gray.setTo(cv::Scalar(0));
-                        processor->process(input, gray, output);
-                        actual = checksum(output);
-                        diff = compare(reference, output);
-                        pass = actual == expected && diff.differing == 0;
+                    try {
+                        auto processor = make_processor(version, threads);
+                        for (int frame_number = 0; frame_number < kFramesPerTest && pass; ++frame_number) {
+                            output.setTo(cv::Scalar(0));
+                            gray.setTo(cv::Scalar(0));
+                            processor->process(input, gray, output);
+                            actual = checksum(output);
+                            diff = compare(reference, output);
+                            pass = actual == expected && diff.differing == 0;
+                        }
+                    } catch (const std::exception& error) {
+                        // A version that throws fails this configuration; keep testing the rest.
+                        ++tested;
+                        ++failed;
+                        std::cout << image.name << ',' << size_text(input) << ','
+                                  << configuration_name(version, threads) << ",ERROR," << expected
+                                  << ",-,-,-,-,NO\n";
+                        std::cerr << configuration_name(version, threads) << " on " << image.name << ' '
+                                  << size_text(input) << ": " << error.what() << '\n';
+                        continue;
                     }
                     ++tested;
                     if (!pass) ++failed;

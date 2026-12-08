@@ -9,6 +9,22 @@ HEADERS := image_processing.h input.h versions.h
 # Every implementation, linked into all three programs.
 KERNEL_OBJS := versions.o reference.o optimized.o persistent.o neon.o fused.o common.o
 
+# Optional GPU version: `make GPU=1` adds gpu.o, defines HAVE_GPU (which
+# registers version "gpu"), and links EGL/GLES/GBM. Plain `make` never needs
+# the GPU libraries. On the Pi, first: sudo apt install libegl-dev libgles-dev libgbm-dev
+GPU ?= 0
+ifeq ($(GPU),1)
+KERNEL_OBJS += gpu.o
+CPPFLAGS += -DHAVE_GPU $(shell pkg-config --cflags egl glesv2 gbm 2>/dev/null)
+LDLIBS += $(shell pkg-config --libs egl glesv2 gbm 2>/dev/null)
+endif
+
+# Rebuild the version registry whenever GPU=0/1 changes.
+build_mode.stamp: FORCE
+	@echo 'GPU=$(GPU)' | cmp -s - $@ || echo 'GPU=$(GPU)' > $@
+versions.o: build_mode.stamp
+.PHONY: FORCE
+
 .PHONY: all clean
 all: sobel_benchmark validate sobel_video
 
@@ -30,4 +46,4 @@ reference.o: reference.cpp $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(OPT_FLAGS) -c $< -o $@
 
 clean:
-	rm -f *.o sobel_benchmark validate sobel_video
+	rm -f *.o build_mode.stamp sobel_benchmark validate sobel_video
