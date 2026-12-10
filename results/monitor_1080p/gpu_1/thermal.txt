@@ -1,0 +1,6 @@
+10:45:30 temp=56.4'C frequency(48)=1500345728 throttled=0x0
+10:45:35 temp=58.9'C frequency(48)=1500398464 throttled=0x0
+10:45:40 temp=59.9'C frequency(48)=1000265600 throttled=0x0
+10:45:45 temp=59.4'C frequency(48)=1500398464 throttled=0x0
+10:45:50 temp=60.8'C frequency(48)=1500398464 throttled=0x0
+10:45:55 temp=60.8'C frequency(48)=1500345728 throttled=0x0

@@ -1,0 +1,15 @@
+qt.qpa.wayland: Wayland does not support QWindow::requestActivate()
+configuration=gpu
+version=gpu
+threads=1
+input=../video/bbb_sunflower_2160p_60fps_normal.mp4
+width=3840
+height=2160
+display=yes
+frames=100
+stopped_by_key=no
+last_frame_checksum=17503009539940869576
+processing_ms_per_frame=160.542
+processing_fps=6.229
+end_to_end_seconds=26.134
+end_to_end_fps=3.826
