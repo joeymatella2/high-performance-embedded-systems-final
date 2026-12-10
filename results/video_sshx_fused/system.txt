@@ -1,0 +1,8 @@
+date=2026-12-10T07:51:08+01:00
+command=./sobel_video --version fused --threads 4 --max-frames 2000
+display=ssh -X to laptop, resizeWindow(window, options.width / 2, options.height / 2);
+git_commit=0ab61ba changed= M compare.sh  M video.cpp 
+source_sha256=3d40b89cf5deb546
+governor=ondemand
+before temp=49.1'C throttled=0x80000
+after temp=58.4'C throttled=0x80000

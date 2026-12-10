@@ -15,11 +15,15 @@
 # the first version, 1 thread) so image loading can be subtracted from the
 # process-wide counters. Summarize with: python3 summarize.py OUTDIR
 #
-# Counters (override with EVENTS=...): task-clock, cycles, instructions, and
+# Versions original and gpu accept one thread, so they run only at thread count
+# 1. List a fast version first: setup_only_perf.txt includes one of its frames.
+#
+# Counters (override with EVENTS=...): task-clock, cycles, instructions, L1 data
+# cache references and misses (cache-references, cache-misses), and
 # the Cortex-A72 memory events l2d_cache_refill (L2 misses, i.e. lines read
 # from DRAM), l2d_cache_wb (L2 write-backs to DRAM), and bus_access.
 set -euo pipefail
-events=${EVENTS:-task-clock,cycles:u,instructions:u,l2d_cache_refill:u,l2d_cache_wb:u,bus_access:u}
+events=${EVENTS:-task-clock,cycles:u,instructions:u,cache-references:u,cache-misses:u,l2d_cache_refill:u,l2d_cache_wb:u,bus_access:u}
 
 if [[ $# -ne 6 ]]; then
     echo "Usage: $0 OUTDIR WIDTH HEIGHT ITERATIONS \"VERSIONS\" \"THREADS\"" >&2
@@ -62,10 +66,14 @@ temp() { vcgencmd measure_temp | sed -E 's/.*=([0-9.]+).*/\1/'; }
 echo "Idling 60 s for a temperature baseline..."
 sleep 60
 baseline=$(temp)
-echo "baseline_temp=$baseline baseline_$(vcgencmd get_throttled)" >>"$out/system.txt"
+# The "has occurred" flags stay set until cleared or rebooted, so compare with
+# the value at the start; a flag that is active now (low bits) also counts.
+baseline_throttle=$(vcgencmd get_throttled)
+echo "baseline_temp=$baseline baseline_$baseline_throttle" >>"$out/system.txt"
 
 for t in "${threads[@]}"; do
     for v in "${versions[@]}"; do
+        if [[ ( "$v" == original || "$v" == gpu ) && "$t" != 1 ]]; then continue; fi
         name="${v}_${t}t"
         while ! awk -v c="$(temp)" -v b="$baseline" 'BEGIN { exit !(c <= b + 5 && c < 80) }'; do
             sleep 15
@@ -80,7 +88,7 @@ for t in "${threads[@]}"; do
         post_temp=$(temp)
         post_throttle=$(vcgencmd get_throttled)
         echo "$name before_temp=$pre_temp before_$pre_throttle after_temp=$post_temp after_$post_throttle" >>"$out/thermal.txt"
-        if [[ "$pre_throttle" != "throttled=0x0" || "$post_throttle" != "throttled=0x0" ]]; then
+        if [[ "$post_throttle" != "$baseline_throttle" ]] || (( ${post_throttle#*=} & 0xF )); then
             echo "WARNING: throttling flag set during $name; discard and repeat this block." | tee -a "$out/thermal.txt" >&2
         fi
         echo "done $name (${post_temp} C)"

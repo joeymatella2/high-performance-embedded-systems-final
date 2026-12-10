@@ -1,0 +1,14 @@
+configuration=fused-4T
+version=fused
+threads=4
+input=../video/bbb_sunflower_2160p_60fps_normal.mp4
+width=3840
+height=2160
+display=yes
+frames=2000
+stopped_by_key=no
+last_frame_checksum=3460007237824839596
+processing_ms_per_frame=17.984
+processing_fps=55.604
+end_to_end_seconds=345.639
+end_to_end_fps=5.786

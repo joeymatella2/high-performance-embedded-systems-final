@@ -1,0 +1,74 @@
+configuration=lab7-1T
+version=lab7
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34860.422
+processing_ms_per_frame=139.442
+configuration=lab7-1T
+version=lab7
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34868.256
+processing_ms_per_frame=139.473
+configuration=lab7-1T
+version=lab7
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34842.259
+processing_ms_per_frame=139.369
+configuration=lab7-1T
+version=lab7
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34876.110
+processing_ms_per_frame=139.504
+configuration=lab7-1T
+version=lab7
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34873.218
+processing_ms_per_frame=139.493
+
+ Performance counter stats for './sobel_benchmark --version lab7 --threads 1 --width 3840 --height 2160 --iterations 250 --input inputs/frame2000.png' (5 runs):
+
+    36,076,260,486      task-clock:u                     #    0.999 CPUs utilized               ( +-  0.02% )
+    53,322,488,284      cycles:u                         #    1.478 GHz                         ( +-  0.01% )
+    93,698,612,958      instructions:u                   #    1.76  insn per cycle              ( +-  0.00% )
+    35,217,319,237      cache-references:u               #  976.191 M/sec                       ( +-  0.00% )
+        66,259,816      cache-misses:u                   #    0.19% of all cache refs           ( +-  0.26% )
+       134,393,757      l2d_cache_refill:u               #    3.725 M/sec                       ( +-  0.02% )
+         1,303,161      l2d_cache_wb:u                   #   36.122 K/sec                       ( +-  1.32% )
+       802,815,694      bus_access:u                     #   22.253 M/sec                       ( +-  0.02% )
+
+          36.11696 +- 0.00667 seconds time elapsed  ( +-  0.02% )
+
