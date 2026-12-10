@@ -1,3 +1,6 @@
+# Plain `make` builds every program.
+.DEFAULT_GOAL := all
+
 CXX := g++
 CPPFLAGS := $(shell pkg-config --cflags opencv4)
 LDLIBS := $(shell pkg-config --libs opencv4) -pthread
@@ -9,10 +12,10 @@ HEADERS := image_processing.h input.h versions.h
 # Every implementation, linked into all three programs.
 KERNEL_OBJS := versions.o reference.o optimized.o persistent.o neon.o fused.o common.o
 
-# Optional GPU version: `make GPU=1` adds gpu.o, defines HAVE_GPU (which
-# registers version "gpu"), and links EGL/GLES/GBM. Plain `make` never needs
-# the GPU libraries. On the Pi, first: sudo apt install libegl-dev libgles-dev libgbm-dev
-GPU ?= 0
+# GPU version: built automatically when the EGL/GLES/GBM libraries are installed
+# (on the Pi: sudo apt install libegl-dev libgles-dev libgbm-dev). It adds gpu.o
+# and defines HAVE_GPU, which registers version "gpu". Override with GPU=0 or GPU=1.
+GPU ?= $(shell pkg-config --exists egl glesv2 gbm 2>/dev/null && echo 1 || echo 0)
 ifeq ($(GPU),1)
 KERNEL_OBJS += gpu.o
 CPPFLAGS += -DHAVE_GPU $(shell pkg-config --cflags egl glesv2 gbm 2>/dev/null)
@@ -37,6 +40,10 @@ validate: validate.o input.o $(KERNEL_OBJS)
 sobel_video: video.o $(KERNEL_OBJS)
 	$(CXX) $^ -o $@ $(LDLIBS)
 
+# Memory-bandwidth test (no OpenCV needed): make bandwidth && ./bandwidth 1000 5
+bandwidth: bandwidth.cpp
+	$(CXX) $(OPT_FLAGS) $< -o $@
+
 # The scalar reference stays at -O0, as in Lab 7.
 reference.o: reference.cpp $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(REF_FLAGS) -c $< -o $@
@@ -46,4 +53,4 @@ reference.o: reference.cpp $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(OPT_FLAGS) -c $< -o $@
 
 clean:
-	rm -f *.o build_mode.stamp sobel_benchmark validate sobel_video
+	rm -f *.o build_mode.stamp sobel_benchmark validate sobel_video bandwidth

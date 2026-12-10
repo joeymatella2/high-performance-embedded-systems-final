@@ -33,7 +33,7 @@ std::unique_ptr<Processor> make_processor(const std::string& version, int thread
 std::unique_ptr<Processor> make_persistent_processor(int threads);  // persistent.cpp
 std::unique_ptr<Processor> make_neon_processor(int threads);        // persistent.cpp + neon.cpp
 std::unique_ptr<Processor> make_fused_processor(int threads);       // persistent.cpp + fused.cpp
-std::unique_ptr<Processor> make_gpu_processor();                    // gpu.cpp, only with make GPU=1
+std::unique_ptr<Processor> make_gpu_processor();                    // gpu.cpp, only with the GPU libraries
 
 // "original" or e.g. "lab7-4T", used in printed output.
 std::string configuration_name(const std::string& version, int threads);

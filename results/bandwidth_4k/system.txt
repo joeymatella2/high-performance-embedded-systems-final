@@ -1,0 +1,11 @@
+date=2026-12-10T02:45:54+01:00
+model=Raspberry Pi 4 Model B Rev 1.2
+kernel=6.18.60+rpt-rpi-v8 aarch64
+compiler=g++ (Debian 14.2.0-19) 14.2.0
+flags=-std=c++17 -pthread -O3 -ftree-vectorize
+bandwidth_cpp_sha256=8a03ec3e899b2124
+sobel_benchmark=~/projects/neon_dev build, sha256 53b3f92d9011b725
+governor=ondemand max_khz=1500000
+before temp=44.3'C throttled=0x0
+after_bandwidth temp=60.3'C throttled=0x0
+after_sobel temp=61.3'C throttled=0x0

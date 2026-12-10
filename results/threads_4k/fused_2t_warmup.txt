@@ -1,0 +1,12 @@
+configuration=fused-2T
+version=fused
+threads=2
+neon_compiled=yes
+iterations=200
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=2164.289
+processing_ms_per_frame=10.821

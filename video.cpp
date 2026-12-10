@@ -75,7 +75,7 @@ int main(int argc, char** argv)
         const char* window = "Sobel";
         if (options.display) {
             cv::namedWindow(window, cv::WINDOW_NORMAL);
-            cv::resizeWindow(window, options.width / 2, options.height / 2);
+            cv::resizeWindow(window, options.width / 10, options.height / 10);
         }
 
         using Clock = std::chrono::steady_clock;

@@ -1,0 +1,5 @@
+date=2026-12-10T03:53:05+01:00
+governor=ondemand max_khz=1500000
+source_sha256=1a857b553f7b9d9d
+before temp=57.9'C throttled=0x0
+after temp=67.6'C throttled=0x80000

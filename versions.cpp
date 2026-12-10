@@ -34,7 +34,7 @@ const std::vector<std::string>& version_names()
     static const std::vector<std::string> names = {
         "original", "lab7", "persistent", "neon", "fused",
 #ifdef HAVE_GPU
-        "gpu",  // Only in `make GPU=1` builds.
+        "gpu",  // Only when built with the GPU libraries.
 #endif
     };
     return names;
@@ -59,7 +59,7 @@ std::unique_ptr<Processor> make_processor(const std::string& version, int thread
     if (version == "gpu") return make_gpu_processor();
 #else
     if (version == "gpu")
-        throw std::invalid_argument("this build has no GPU support; rebuild with: make GPU=1");
+        throw std::invalid_argument("this build has no GPU support; install the GPU libraries (see README) and run make");
 #endif
 
     std::string known;

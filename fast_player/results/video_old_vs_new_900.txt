@@ -1,0 +1,6 @@
+First 900 frames, one run each, Pi 4 at 1.5 GHz, 2026-12-09 (selected program output)
+
+sobel_video --version fused --threads 4 --no-display    end_to_end_seconds=71.976   end_to_end_fps=12.504  processing_ms_per_frame=13.793
+sobel_player --display none                              end_to_end_seconds=33.198   end_to_end_fps=27.110
+sobel_video --version fused --threads 4  (ssh -X)        end_to_end_seconds=160.598  end_to_end_fps=5.604   processing_ms_per_frame=17.385
+sobel_player --display net               (sobel_viewer)  end_to_end_seconds=39.487   end_to_end_fps=22.792

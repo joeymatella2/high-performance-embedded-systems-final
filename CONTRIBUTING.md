@@ -45,15 +45,9 @@ usually differ by a few pixel values, and then the checksum test fails.
 
 ## Build
 
-Plain `make` builds the CPU versions only and never needs GPU libraries.
-
-```bash
-make GPU=1
-```
-
-builds everything plus `gpu.cpp` and links EGL/GLESv2/GBM. Switching between
-`make` and `make GPU=1` rebuilds what is needed automatically. On the Pi the
-development headers must be installed once:
+Plain `make` builds everything. It includes `gpu.cpp` and links EGL/GLESv2/GBM
+only when those libraries are installed; force it with `make GPU=1` or
+`make GPU=0`. On the Pi the development headers must be installed once:
 
 ```bash
 sudo apt install libegl-dev libgles-dev libgbm-dev
@@ -65,7 +59,7 @@ The GPU is the render node `/dev/dri/renderD128`; the user needs to be in the
 ## Validate (on the Pi, before any measurement)
 
 ```bash
-make GPU=1
+make
 ./validate --input inputs/frame2000.png
 ```
 
@@ -95,6 +89,6 @@ Reference point: `fused` at 4 threads is 8.36 ms/frame at 4K (Pi 4,
 
 1. Work on a branch: `git switch -c gpu`.
 2. Push it and open a pull request into `master`.
-3. Before merging: `make GPU=1` and `./validate` pass on the Pi.
+3. Before merging: `make` and `./validate` pass on the Pi.
 4. Results go in `results/<name>/`, committed together with the code that
    produced them (`system.txt` records the source hash).

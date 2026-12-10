@@ -1,7 +1,7 @@
 // GPU version (Luke): grayscale + Sobel on the Raspberry Pi 4's VideoCore VI
 // using OpenGL ES 3.1 compute shaders.
 //
-// Built only with `make GPU=1`; see CONTRIBUTING.md for the full contract,
+// Built only when the GPU libraries are installed; see CONTRIBUTING.md for the full contract,
 // build steps, validation, and measurement.
 //
 // Contract (checked automatically by ./validate):

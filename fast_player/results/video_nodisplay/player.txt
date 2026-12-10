@@ -1,0 +1,15 @@
+program=sobel_player
+input=../video/bbb_sunflower_2160p_60fps_normal.mp4
+width=3840
+height=2160
+display=none
+workers=4
+decode_threads=6
+frames=38072
+interrupted=no
+process_ms_per_frame=25.684
+wait_for_decoder_ms_per_frame=12.111
+wait_for_buffer_ms_per_frame=0.001
+display_ms_per_frame=0.000
+end_to_end_seconds=1445.181
+end_to_end_fps=26.344

@@ -1,0 +1,8 @@
+neon_1t before_temp=43.8 before_throttled=0x0 after_temp=51.1 after_throttled=0x0
+fused_1t before_temp=47.2 before_throttled=0x0 after_temp=51.1 after_throttled=0x0
+neon_2t before_temp=47.7 before_throttled=0x0 after_temp=53.5 after_throttled=0x0
+fused_2t before_temp=48.2 before_throttled=0x0 after_temp=54.0 after_throttled=0x0
+neon_3t before_temp=47.7 before_throttled=0x0 after_temp=55.0 after_throttled=0x0
+fused_3t before_temp=49.1 before_throttled=0x0 after_temp=56.4 after_throttled=0x0
+neon_4t before_temp=49.6 before_throttled=0x0 after_temp=58.4 after_throttled=0x0
+fused_4t before_temp=48.7 before_throttled=0x0 after_temp=58.9 after_throttled=0x0
