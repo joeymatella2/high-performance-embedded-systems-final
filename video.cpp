@@ -27,6 +27,7 @@ struct VideoOptions {
     int height = 2160;
     int max_frames = 0;  // 0 = whole video
     bool display = true;
+    bool fullscreen = false;  // For a monitor on the Pi.
 };
 
 int to_int(const std::string& key, const std::string& value, int minimum) {
@@ -42,6 +43,7 @@ VideoOptions parse(int argc, char** argv) {
     for (int i = 1; i < argc; ++i) {
         const std::string key = argv[i];
         if (key == "--no-display") { options.display = false; continue; }
+        if (key == "--fullscreen") { options.fullscreen = true; continue; }
         if (i + 1 >= argc) throw std::invalid_argument("missing value for " + key);
         const std::string value = argv[++i];
         if (key == "--input") options.input = value;
@@ -68,14 +70,16 @@ int main(int argc, char** argv)
             throw std::runtime_error("could not open video: " + options.input);
 
         cv::Mat frame;
-        cv::Mat input(options.height, options.width, CV_8UC3);
+        cv::Mat resized;  // Used only when --width/--height differ from the video.
         cv::Mat gray(options.height, options.width, CV_8UC1);
         cv::Mat output(options.height - 2, options.width - 2, CV_8UC1);
 
         const char* window = "Sobel";
         if (options.display) {
             cv::namedWindow(window, cv::WINDOW_NORMAL);
-            cv::resizeWindow(window, options.width / 2, options.height / 2);
+            cv::resizeWindow(window, options.width, options.height);  // Full size: 3840x2160.
+            if (options.fullscreen)
+                cv::setWindowProperty(window, cv::WND_PROP_FULLSCREEN, cv::WINDOW_FULLSCREEN);
         }
 
         using Clock = std::chrono::steady_clock;
@@ -86,7 +90,12 @@ int main(int argc, char** argv)
 
         while ((options.max_frames == 0 || frames < options.max_frames) &&
                video.read(frame) && !frame.empty()) {
-            cv::resize(frame, input, cv::Size(options.width, options.height));
+            // cv::resize copies the whole frame (25 MB at 4K) even when the size
+            // already matches, so use the decoded frame directly in that case.
+            const cv::Size size(options.width, options.height);
+            const bool same_size = frame.size() == size;
+            if (!same_size) cv::resize(frame, resized, size);
+            const cv::Mat& input = same_size ? frame : resized;
 
             const auto start = Clock::now();
             processor->process(input, gray, output);

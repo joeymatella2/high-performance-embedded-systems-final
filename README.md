@@ -31,6 +31,7 @@ Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
 | `fused.cpp` | `fused_rows_neon`: fused grayscale + Sobel band with a 3-row ring buffer |
 | `neon.cpp` | NEON row kernels `gray_row_neon` / `sobel_row_neon` and band wrappers |
 | `compare.sh`, `summarize.py` | Pi comparison runs (5 perf-stat runs per configuration) and their summary table |
+| `monitor_test.sh` | Displayed-video test on a monitor plugged into the Pi; saves output, screen mode, temperature, and a screenshot |
 | `bandwidth.cpp` | Memory-bandwidth limit of the Pi for our access pattern (`make bandwidth && ./bandwidth 1000 5`); results in `results/bandwidth_4k` |
 | `fast_player/` | Experimental faster video player, separate from the main version (see its README) |
 | `benchmark.cpp` | `sobel_benchmark`: benchmark mode |
@@ -104,7 +105,7 @@ key in the window to stop early.
 
 Options: `--input PATH` (default `../video/bbb_sunflower_2160p_60fps_normal.mp4`),
 `--version`, `--threads N` (default 4), `--max-frames N` (default 0 = whole
-video), `--width`/`--height`, `--no-display`. It prints `processing_fps`
+video), `--width`/`--height`, `--no-display`, `--fullscreen`. It prints `processing_fps`
 (grayscale + Sobel only) and `end_to_end_fps` (including decoding, resizing,
 and display).
 
