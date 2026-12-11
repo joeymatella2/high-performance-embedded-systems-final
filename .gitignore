@@ -4,3 +4,4 @@ validate
 sobel_video
 build_mode.stamp
 bandwidth
+gpu_profile

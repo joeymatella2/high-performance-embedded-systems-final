@@ -1,0 +1,12 @@
+configuration=lab7-4T
+version=lab7
+threads=4
+neon_compiled=yes
+iterations=20000
+input=inputs/frame2000.png
+input_kind=image
+width=64
+height=36
+checksum=3266336563978412025
+processing_ms=4722.090
+processing_ms_per_frame=0.236

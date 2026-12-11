@@ -33,7 +33,8 @@ Lab 7 baseline on the Pi (frame 2000, 4 threads): 49.14 ms/frame whole-process
 | `compare.sh`, `summarize.py` | Pi comparison runs (5 perf-stat runs per configuration) and their summary table |
 | `monitor_test.sh` | Displayed-video test on a monitor plugged into the Pi; saves output, screen mode, temperature, and a screenshot |
 | `bandwidth.cpp` | Memory-bandwidth limit of the Pi for our access pattern (`make bandwidth && ./bandwidth 1000 5`); results in `results/bandwidth_4k` |
-| `fast_player/` | Experimental faster video player, separate from the main version (see its README) |
+| `gpu_profile.cpp`, `gpu_profile.h` | GPU phase times, busy time, and V3D hardware counters for the `gpu` version; results in `results/gpu_profile_4k` |
+| `gpu_measure.sh`, `summarize_gpu.py` | Five `gpu_profile` runs on the Pi and their summary tables |
 | `benchmark.cpp` | `sobel_benchmark`: benchmark mode |
 | `validate.cpp` | `validate`: correctness tests |
 | `video.cpp` | `sobel_video`: normal mode, plays the video |
@@ -82,9 +83,12 @@ program exits with status 2 if anything fails.
 ## Benchmark mode
 
 ```bash
-./sobel_benchmark --version original --threads 1 --iterations 5 --input inputs/frame2000.png
-./sobel_benchmark --version lab7     --threads 4 --iterations 100 --input inputs/frame2000.png
+./sobel_benchmark --version original --threads 1 --iterations 5
+./sobel_benchmark --version lab7     --threads 4 --iterations 100
 ```
+
+Without `--input`, it uses the Big Buck Bunny frame `inputs/frame2000.png`
+(relative to this directory). Use `--input PATH` for another image or video.
 
 The frame is loaded and resized before timing; the loop only runs grayscale
 and Sobel. After the loop it prints the configuration, version, threads,
@@ -118,3 +122,16 @@ and display).
 Runs validation, then a warm-up and `perf stat -r 5` counter sets for each
 configuration listed at the bottom of the script, with thermal checks.
 Results go to `results/`.
+
+## GPU phase times and hardware counters (Pi 4 only)
+
+```bash
+make all gpu_profile
+./gpu_measure.sh ~/projects/pi_results/gpu_profile_4k 50
+python3 summarize_gpu.py ~/projects/pi_results/gpu_profile_4k
+```
+
+`perf stat` only counts CPU events, so `gpu_profile` measures the GPU side:
+upload, each shader, and read-back separately (`glFinish` after each), the
+kernel's compute-queue busy time, and all 87 V3D hardware counters for each
+shader. Leave the desktop idle while it runs; the counters see every GPU job.

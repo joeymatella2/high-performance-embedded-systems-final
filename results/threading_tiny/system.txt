@@ -1,0 +1,13 @@
+date=2026-12-10T11:56:32+01:00
+model=Raspberry Pi 4 Model B Rev 1.2
+kernel=6.18.60+rpt-rpi-v8 aarch64
+compiler=g++ (Debian 14.2.0-19) 14.2.0
+opencv=4.10.0
+git_commit=none uncommitted_files=0
+source_sha256=6f04d5663a4ece93
+perf_event_paranoid=2
+governor=ondemand
+input=inputs/frame2000.png width=64 height=36 iterations=20000
+versions=lab7 persistent threads=4
+events=getrusage: user and kernel CPU time, context switches, page faults (os_counters.py)
+baseline_temp=43.8 baseline_throttled=0x0

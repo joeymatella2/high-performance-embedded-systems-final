@@ -1,0 +1,74 @@
+configuration=persistent-1T
+version=persistent
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34466.554
+processing_ms_per_frame=137.866
+configuration=persistent-1T
+version=persistent
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34526.950
+processing_ms_per_frame=138.108
+configuration=persistent-1T
+version=persistent
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34461.777
+processing_ms_per_frame=137.847
+configuration=persistent-1T
+version=persistent
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34472.749
+processing_ms_per_frame=137.891
+configuration=persistent-1T
+version=persistent
+threads=1
+neon_compiled=yes
+iterations=250
+input=inputs/frame2000.png
+input_kind=image
+width=3840
+height=2160
+checksum=16537703697957912779
+processing_ms=34459.809
+processing_ms_per_frame=137.839
+
+ Performance counter stats for './sobel_benchmark --version persistent --threads 1 --width 3840 --height 2160 --iterations 250 --input inputs/frame2000.png' (5 runs):
+
+    35,704,806,625      task-clock:u                     #    0.999 CPUs utilized               ( +-  0.04% )
+    53,136,335,074      cycles:u                         #    1.488 GHz                         ( +-  0.01% )
+    93,698,698,723      instructions:u                   #    1.76  insn per cycle              ( +-  0.00% )
+       702,362,021      l2d_cache:u                      #   19.671 M/sec                       ( +-  0.09% )
+       133,972,022      l2d_cache_refill:u               #    3.752 M/sec                       ( +-  0.04% )
+       535,544,815      r60:u                            #   14.999 M/sec                       ( +-  0.04% )
+       264,819,259      r61:u                            #    7.417 M/sec                       ( +-  0.02% )
+        15,068,097      r74:u                            #  422.019 K/sec                       ( +-  0.01% )
+
+           35.7302 +- 0.0135 seconds time elapsed  ( +-  0.04% )
+

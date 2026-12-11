@@ -34,6 +34,7 @@
 // the gray shader makes 4 gray pixels, the Sobel shader makes 4 output pixels.
 // Two invocations never write the same word, so nothing can race.
 
+#include "gpu_profile.h"
 #include "image_processing.h"
 #include "versions.h"
 
@@ -168,7 +169,7 @@ GLuint build_program(const char* source, const char* name)
     return program;
 }
 
-class GpuProcessor : public Processor {
+class GpuProcessor : public GpuSteps {
 public:
     GpuProcessor() {
         try {
@@ -192,21 +193,34 @@ public:
         (void)gray;  // the gray image stays on the GPU
         if (!input.isContinuous() || !output.isContinuous())
             throw std::invalid_argument("gpu: input and output rows must be continuous");
-        if (input.rows != rows_ || input.cols != cols_) resize(input.rows, input.cols);
 
-        // 1. CPU -> GPU
+        upload(input);
+        run_gray();
+        run_sobel();
+        read_back(output);
+
+        if (glGetError() != GL_NO_ERROR) throw std::runtime_error("gpu: OpenGL error during process()");
+    }
+
+    // 1. CPU -> GPU
+    void upload(const cv::Mat& input) override {
+        if (input.rows != rows_ || input.cols != cols_) resize(input.rows, input.cols);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, buffers_[0]);
         glBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, input.total() * 3, input.data);
+    }
 
-        // 2. grayscale
+    // 2. grayscale
+    void run_gray() override {
         glUseProgram(gray_program_);
         glUniform1ui(0, groups_);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, buffers_[0]);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, buffers_[1]);
         glDispatchCompute((groups_ + 63) / 64, 1, 1);
         glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);  // Sobel needs all of gray
+    }
 
-        // 3. Sobel
+    // 3. Sobel
+    void run_sobel() override {
         glUseProgram(sobel_program_);
         glUniform1ui(0, cols_);
         glUniform1ui(1, out_cols_);
@@ -216,9 +230,11 @@ public:
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, buffers_[2]);
         glDispatchCompute((row_words_ + 15) / 16, (out_rows_ + 3) / 4, 1);  // 16 x 4 workgroups
         glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);  // results visible to the map below
+    }
 
-        // 4. GPU -> CPU. Mapping waits until the GPU has finished. Each GPU
-        //    row is row_words_ * 4 bytes; copy only the out_cols_ real pixels.
+    // 4. GPU -> CPU. Mapping waits until the GPU has finished. Each GPU
+    //    row is row_words_ * 4 bytes; copy only the out_cols_ real pixels.
+    void read_back(cv::Mat& output) override {
         const GLuint stride = row_words_ * 4;
         glBindBuffer(GL_SHADER_STORAGE_BUFFER, buffers_[2]);
         const unsigned char* result = static_cast<const unsigned char*>(
@@ -230,8 +246,11 @@ public:
             for (GLuint y = 0; y < out_rows_; y++)
                 std::memcpy(output.data + y * out_cols_, result + y * stride, out_cols_);
         glUnmapBuffer(GL_SHADER_STORAGE_BUFFER);
+    }
 
-        if (glGetError() != GL_NO_ERROR) throw std::runtime_error("gpu: OpenGL error during process()");
+    void finish() override {
+        glFinish();
+        if (glGetError() != GL_NO_ERROR) throw std::runtime_error("gpu: OpenGL error");
     }
 
 private:
@@ -317,6 +336,11 @@ private:
 } // namespace
 
 std::unique_ptr<Processor> make_gpu_processor()
+{
+    return std::make_unique<GpuProcessor>();
+}
+
+std::unique_ptr<GpuSteps> make_gpu_steps()
 {
     return std::make_unique<GpuProcessor>();
 }

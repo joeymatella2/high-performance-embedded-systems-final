@@ -1,0 +1,2 @@
+MESA: info: SHADER-DB-GLSL2 - MESA_SHADER_COMPUTE shader: 67 inst, 4 threads, 0 loops, 13 uniforms, 18 max-temps, 0:0 spills:fills, 0 sfu-stalls, 67 inst-and-stalls, 6 nops
+MESA: info: SHADER-DB-GLSL4 - MESA_SHADER_COMPUTE shader: 262 inst, 4 threads, 0 loops, 19 uniforms, 35 max-temps, 0:0 spills:fills, 0 sfu-stalls, 262 inst-and-stalls, 13 nops

@@ -1,3 +1,0 @@
-frames_shown=38072
-viewer_fps=24.192
-longest_gap_ms=427.5

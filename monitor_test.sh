@@ -2,8 +2,7 @@
 # Displayed-video test on a monitor plugged into the Pi.
 #
 # Usage: ./monitor_test.sh [VERSION] [FRAMES]
-#   VERSION  fused (default), neon, persistent, lab7, gpu, original, or
-#            fast (the pipelined player in fast_player/)
+#   VERSION  fused (default), neon, persistent, lab7, gpu, or original
 #   FRAMES   default 4000; use at least 5 minutes of playback for the main result
 #
 # Works from a terminal on the Pi's desktop or over plain ssh (not ssh -X): the
@@ -27,14 +26,9 @@ if [[ -z "$connected" ]]; then
     echo "REHEARSAL: no monitor; results do not count."
 fi
 
-if [[ "$version" == fast ]]; then
-    command=(./fast_player/sobel_player --display window
-             --input ../video/bbb_sunflower_2160p_60fps_normal.mp4 --max-frames "$frames")
-else
-    threads=4
-    if [[ "$version" == gpu || "$version" == original ]]; then threads=1; fi
-    command=(./sobel_video --version "$version" --threads "$threads" --max-frames "$frames" --fullscreen)
-fi
+threads=4
+if [[ "$version" == gpu || "$version" == original ]]; then threads=1; fi
+command=(./sobel_video --version "$version" --threads "$threads" --max-frames "$frames" --fullscreen)
 [[ -x "${command[0]}" ]] || { echo "${command[0]} is not built." >&2; exit 1; }
 
 n=1
@@ -54,7 +48,7 @@ done
     echo "command=${command[*]}"
     echo "monitor_connected=${connected:-none (rehearsal)}"
     echo "git_commit=$(git rev-parse --short HEAD) uncommitted_files=$(git status --porcelain | wc -l)"
-    echo "source_sha256=$(cat Makefile ./*.h ./*.cpp fast_player/*.cpp fast_player/*.h | sha256sum | cut -c1-16)"
+    echo "source_sha256=$(cat Makefile ./*.h ./*.cpp | sha256sum | cut -c1-16)"
     echo "governor=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor)"
     echo "before $(vcgencmd measure_temp) $(vcgencmd get_throttled)"
     echo "--- screen ---"

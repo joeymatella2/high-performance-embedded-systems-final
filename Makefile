@@ -21,6 +21,7 @@ KERNEL_OBJS += gpu.o
 CPPFLAGS += -DHAVE_GPU $(shell pkg-config --cflags egl glesv2 gbm 2>/dev/null)
 LDLIBS += $(shell pkg-config --libs egl glesv2 gbm 2>/dev/null)
 endif
+gpu.o gpu_profile.o: gpu_profile.h
 
 # Rebuild the version registry whenever GPU=0/1 changes.
 build_mode.stamp: FORCE
@@ -40,6 +41,11 @@ validate: validate.o input.o $(KERNEL_OBJS)
 sobel_video: video.o $(KERNEL_OBJS)
 	$(CXX) $^ -o $@ $(LDLIBS)
 
+# GPU phase times and hardware counters (Pi 4 only; needs the GPU build):
+# make gpu_profile && ./gpu_profile --iterations 50
+gpu_profile: gpu_profile.o input.o $(KERNEL_OBJS)
+	$(CXX) $^ -o $@ $(LDLIBS)
+
 # Memory-bandwidth test (no OpenCV needed): make bandwidth && ./bandwidth 1000 5
 bandwidth: bandwidth.cpp
 	$(CXX) $(OPT_FLAGS) $< -o $@
@@ -53,4 +59,4 @@ reference.o: reference.cpp $(HEADERS)
 	$(CXX) $(CPPFLAGS) $(OPT_FLAGS) -c $< -o $@
 
 clean:
-	rm -f *.o build_mode.stamp sobel_benchmark validate sobel_video bandwidth
+	rm -f *.o build_mode.stamp sobel_benchmark validate sobel_video bandwidth gpu_profile

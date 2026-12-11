@@ -39,7 +39,10 @@ Options parse_options(int argc, char** argv, bool benchmark)
         else if (key == "--frame") options.frame = nonnegative(value);
         else throw std::invalid_argument("unknown option: " + key);
     }
-    if (options.input.empty()) throw std::invalid_argument("--input is required");
+    if (options.input.empty()) {
+        if (!benchmark) throw std::invalid_argument("--input is required");
+        options.input = "inputs/frame2000.png"; // Big Buck Bunny frame; run from final_project/.
+    }
     if (benchmark && options.iterations < 1)
         throw std::invalid_argument("--iterations is required");
     if (!benchmark && options.iterations != 0)

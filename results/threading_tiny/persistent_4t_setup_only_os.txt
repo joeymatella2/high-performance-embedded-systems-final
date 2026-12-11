@@ -1,0 +1,6 @@
+command=./sobel_benchmark --version persistent --threads 4 --width 64 --height 36 --input inputs/frame2000.png --iterations 1
+run=1 elapsed_s=1.177 user_s=1.040 kernel_s=0.136 voluntary_switches=14 involuntary_switches=10 page_faults=11818 processing_ms=0.122 checksum=3266336563978412025
+run=2 elapsed_s=1.177 user_s=1.053 kernel_s=0.124 voluntary_switches=14 involuntary_switches=11 page_faults=11817 processing_ms=0.133 checksum=3266336563978412025
+run=3 elapsed_s=1.192 user_s=1.068 kernel_s=0.124 voluntary_switches=14 involuntary_switches=5 page_faults=11817 processing_ms=0.141 checksum=3266336563978412025
+run=4 elapsed_s=1.172 user_s=1.061 kernel_s=0.112 voluntary_switches=15 involuntary_switches=7 page_faults=11819 processing_ms=0.129 checksum=3266336563978412025
+run=5 elapsed_s=1.177 user_s=1.057 kernel_s=0.120 voluntary_switches=14 involuntary_switches=8 page_faults=11819 processing_ms=0.142 checksum=3266336563978412025
